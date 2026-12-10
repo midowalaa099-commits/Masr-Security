@@ -72,7 +72,8 @@ resources/views/
 - **Product** — `type` is `simple` (standalone sellable) or `component`
   (only sold as part of packages). Each product has spec rows
   (`product_specs`), images (`product_images`), price / optional sale price,
-  stock quantity, and a low-stock threshold.
+  an optional internal stock quantity (`null` = untracked), and a low-stock
+  threshold. Prices are final customer prices **including delivery**.
 - **Package** — a sellable kit of components. Availability and price are
   *derived* from its `package_items` (product + quantity). Pricing mode is
   `use_component_pricing` (component total minus `discount_amount`) or a fixed
@@ -89,9 +90,10 @@ resources/views/
 - **Authenticated**: line items persist in `carts` / `cart_items` and survive
   login/logout.
 
-Totals and stock are always recomputed from the database (`CartItemValue`
-immutables), never trusted from the browser. Cart lines clamp to available
-stock.
+Totals are always recomputed from the database (`CartItemValue` immutables),
+never trusted from the browser. Stock counts do not limit the cart: a product
+is orderable whenever it is active, priced, and in an active category
+(`Product::isAvailable()`); a package is orderable when all its components are.
 
 ### Checkout & inventory
 
@@ -99,12 +101,17 @@ stock.
 locks (`lockForUpdate`):
 
 1. Re-validate the cart is non-empty.
-2. Lock every component product row and re-check availability against the
-   locked values.
-3. Recompute subtotal, shipping (from `settings.shipping_fee`), and total.
+2. Lock the cart's product/package rows and re-check availability and prices
+   against the locked values (a changed price forces a review).
+3. Recompute subtotal and total. **No shipping fee is added**: prices already
+   include delivery, so new orders store `shipping_fee = 0.00` and
+   `total = subtotal`. Historical orders keep whatever fee they recorded.
 4. Persist the order + `order_items` with an `inventory_snapshot`
    (`product_id => quantity`) so later stock restore is exact.
-5. Decrement stock (`InventoryService::decrementForOrder`) — never negative.
+5. Decrement tracked stock (`InventoryService::decrementForOrder`). Stock is
+   **allowed to go negative**: a negative count is the quantity still to be
+   sourced from suppliers for open orders. Untracked products (`null` stock)
+   are skipped. Stock never blocks an order.
 6. Clear the cart.
 
 `InventoryService::restoreForOrder()` returns stock when an admin cancels an
@@ -112,6 +119,10 @@ order that is still before fulfillment (`pending`, `awaiting_payment`, `paid`
 or `processing`). Once shipped/delivered, stock is not restored.
 
 ### Orders & payments (see `docs/payment-flow.md` for the full flow)
+
+> **Paymob is not live yet.** Checkout currently runs against the local
+> sandbox. Before enabling real keys, verify in Paymob's sandbox that callbacks
+> match payments by `paymob_order_id` (see `docs/payment-flow.md`).
 
 - `Order` states: `pending → awaiting_payment → paid → processing →
   shipped → delivered`, or `cancelled`.
@@ -127,8 +138,8 @@ or `processing`). Once shipped/delivered, stock is not restored.
 `SettingsService` reads the `settings` table into a forever-cached `key => value`
 array (safe for the database cache store because it only caches scalars). The
 admin Settings screen edits exactly the keys in
-`AdminSettingsController::EDITABLE_KEYS` (company info, shipping fee, hero copy
-in en/ar, social links, map embed).
+`AdminSettingsController::EDITABLE_KEYS` (company info, hero copy in en/ar,
+social links, map embed). There is no shipping-fee setting.
 
 > **Cache store warning:** the app uses `CACHE_STORE=database`. Laravel 13's
 > database cache unserializes without allowing arbitrary classes. Never cache
@@ -173,11 +184,12 @@ admins go to `admin.dashboard`, customers to `account.dashboard`.
 
 ## Concurrency rules
 
-- Stock: `decrementForOrder` and the checkout availability check both lock the
-  physical product rows. Never insert ad-hoc stock mutations outside a
-  transaction with locks.
-- Payments: `applyResult` re-locks the payment row, and webhook duplicates with
-  an identical final status are ignored.
+- Stock: `decrementForOrder` locks the physical product rows inside the
+  checkout transaction. Never insert ad-hoc stock mutations outside a
+  transaction with locks. Do not add a floor at zero — negative stock is
+  intentional (supplier demand).
+- Payments: `applyResult` re-locks the payment row, and any callback for an
+  already-final payment is ignored (a settled payment is never downgraded).
 
 ## Tests
 

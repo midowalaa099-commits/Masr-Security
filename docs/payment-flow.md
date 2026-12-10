@@ -4,6 +4,14 @@ This document describes how orders and payments move through the system:
 checkout, gateway redirection, sandbox mode, callbacks (webhook + redirect),
 HMAC security, and idempotent state transitions.
 
+> **Status: Paymob is not live yet.** The gateway code is implemented and
+> tested against simulated HTTP calls, but no real Paymob account is enabled;
+> checkout runs through the local sandbox (section 5). Before enabling real
+> keys, **verify `paymob_order_id` matching in Paymob's sandbox**: place a test
+> payment and confirm the webhook's `obj.order.id` equals the
+> `paymob_order_id` stored on the payment row. If they differ, every callback
+> will be logged as `payment_not_found` and payments will stay pending.
+
 ```
 Browser                 Laravel                         Paymob
   │  POST /checkout        │                              │
@@ -29,8 +37,9 @@ Browser                 Laravel                         Paymob
 `POST /checkout` → `CheckoutController::store()`:
 
 1. `CheckoutService::placeOrder()` validates the cart under locked rows,
-   recomputes totals server-side, snapshots inventory to each order item, and
-   decrements stock. See `docs/architecture.md`.
+   recomputes totals server-side (no shipping fee — prices include delivery),
+   snapshots inventory to each order item, and decrements tracked stock
+   (which may go negative). See `docs/architecture.md`.
 2. `PaymentService::startPayment()` creates (or reuses) a **pending** `payment`
    record and moves the order from `pending` → `awaiting_payment` so it no longer
    shows as an unpaid open order.
@@ -49,8 +58,11 @@ official Paymob API:
   route).
 - **Checkout**: redirect to
   `{base_url}/unifiedcheckout/?publicKey=...&clientSecret=...`.
-- The returned `client_secret` is stored as `transaction_reference` and the
-  intention id as `paymob_order_id` on the payment row.
+- The returned `client_secret` is stored as `transaction_reference`, and
+  `intention_order_id` (falling back to the intention `id`) as
+  `paymob_order_id` on the payment row. **Not yet verified against live
+  Paymob** — callback matching depends on this value (see the status note
+  above).
 
 Only `PaymentMethod::Card` and `PaymentMethod::Wallet` are exposed. A method is
 offered only when `supportsMethod()` is true — i.e. the matching
@@ -67,9 +79,17 @@ keys like `order.id`, `source_data.pan`) and the matching flat key set
 
 - `POST /api/paymob/webhook` → `PaymobWebhookController::handle()`. This route
   is **CSRF-exempt** (`bootstrap/app.php` whitelist) because it is
-  server-to-server; its authenticity comes from the HMAC only. The controller
-  always answers `200 {"received": true}` so Paymob stops retrying, but only
-  *acts* on a valid signature.
+  server-to-server; its authenticity comes from the HMAC only. It only *acts*
+  on a valid signature. Responses:
+
+  | Outcome | Response |
+  | --- | --- |
+  | Processed | `200 {"received": true}` |
+  | Invalid signature | `200 {"received": true}`, logged `paymob.webhook.invalid_signature` |
+  | No matching payment | `200 {"received": true}`, logged `paymob.webhook.payment_not_found` |
+  | Any other error | `503 {"received": false}`, logged `paymob.webhook.error`, so Paymob retries |
+
+  Paymob's actual redelivery behaviour on 503 has not been verified yet.
 - `GET /checkout/return/{payment}` → `CheckoutController::return()`. When the
   query string carries the HMAC fields, it runs the same resolution path.
 
@@ -78,9 +98,13 @@ Resolution (`resolveWebhook` / `resolveRedirect`):
 1. Recompute the HMAC from the callback fields and compare with `hash_equals`.
    Invalid signatures throw `InvalidPaymentSignatureException` and are logged,
    never applied.
-2. Match the local payment by `paymob_transaction_id` → `paymob_order_id` →
-   the merchant order number (fallback for unlinked callbacks), with an amount
-   cross-check (`amount_matches`).
+2. Match the local payment by `paymob_transaction_id`, then `paymob_order_id`,
+   each with an amount cross-check (`amountMatches`). There is **no fallback
+   to the merchant order number** (`merchant_order_id` / `special_reference`):
+   that field is not covered by the HMAC, so a validly signed callback could
+   otherwise be redirected to another order with the same amount. If neither
+   id matches, `PaymentNotFoundException` is thrown and the callback is
+   logged, not applied.
 3. Build a normalized `PaymentCallbackResult` (status, provider ids, raw
    payload with the card `pan` scrubbed).
 
@@ -89,8 +113,8 @@ Resolution (`resolveWebhook` / `resolveRedirect`):
 `PaymentService::applyResult()` runs in a transaction:
 
 1. Re-fetch the payment with `lockForUpdate`.
-2. **Duplicate protection**: if the payment is already final with the same
-   status, do nothing.
+2. **Duplicate protection**: if the payment is already final (whatever the
+   incoming status), do nothing — a settled payment is never downgraded.
 3. Persist provider ids, status, `raw_response`, and `paid_at` on success.
 4. Synchronize the order:
    - `success` → order `pending/awaiting_payment` → `paid`, audit logged.
@@ -143,7 +167,11 @@ All in `config/paymob.php`, env-driven (see `.env.example`):
 
 - `tests/Feature/PaymobGatewayTest.php` — HMAC recomputation against the 20
   documented fields, rejection of tampered/webhook-with-invalid signature,
-  mapping to a successful callback, and sandbox `supportsMethod` behaviour.
+  mapping to a successful callback, sandbox `supportsMethod` behaviour, the
+  503-on-processing-error response, and rejection of the unsigned
+  merchant-reference attack.
 - `tests/Feature/CheckoutTest.php` — full guest checkout through the sandbox
-  (success and failure paths), stock decrement, cart clearing, order-number
-  format, and success-page access rules.
+  (success and failure paths), stock decrement (including into negative),
+  cart clearing, order-number format, and success-page access rules.
+- **Before go-live (manual):** in Paymob's sandbox, confirm `paymob_order_id`
+  matches the webhook's `obj.order.id` and that a 503 triggers redelivery.
