@@ -9,7 +9,6 @@ return [
     'navigation' => 'Navigation',
     'all_rights_reserved' => 'All rights reserved.',
     'shop' => 'Shop',
-    'shop_eyebrow' => 'Built for safer spaces',
     'shop_title' => 'Find the right security solution',
     'shop_intro' => 'Explore trusted cameras, recorders and smart security essentials, selected to protect the places that matter.',
     'searching_for' => 'Showing results for',
