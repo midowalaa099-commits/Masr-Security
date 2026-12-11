@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class SpecFacets
 {
-    public const FACETS = ['type', 'resolution', 'lens'];
+    public const FACETS = ['resolution', 'lens'];
 
     /**
      * Narrows the query to the selected facet values and returns the options to show, each counted against the other selections.
@@ -28,7 +28,7 @@ class SpecFacets
 
         $specs = ProductSpec::query()
             ->whereIn('product_id', (clone $query)->reorder()->select('id'))
-            ->whereIn('spec_key', ['Product type', 'Rated resolution', 'Maximum resolution', 'Resolution', 'Lens'])
+            ->whereIn('spec_key', ['Rated resolution', 'Maximum resolution', 'Resolution', 'Lens'])
             ->orderByRaw("CASE spec_key WHEN 'Rated resolution' THEN 0 ELSE 1 END")
             ->get(['product_id', 'spec_key', 'spec_value_en', 'spec_value_ar']);
 
@@ -73,7 +73,6 @@ class SpecFacets
         $megapixels = self::megapixels($english);
 
         return match ($spec->spec_key) {
-            'Product type' => ['type', $english !== '' ? $english : null, $spec->value()],
             'Lens' => ['lens', $lens, (string) $lens],
             default => ['resolution', $megapixels ? (string) $megapixels : null, __('store.megapixels', ['count' => $megapixels])],
         };

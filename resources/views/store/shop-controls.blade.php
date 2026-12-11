@@ -19,16 +19,22 @@
             @endforeach
         </x-store.chip-row>
     @endif
-    @foreach ($facets as $facet => $options)
-        @continue(count($options) < 2 && empty($specFilters[$facet]))
-        <p class="text-sm font-medium text-slate-600">{{ __('store.spec_'.$facet) }}</p>
-        <x-store.chip-row :name="'spec-'.$facet" :label="__('store.spec_'.$facet)">
-            @foreach (['' => ['label' => __('store.all'), 'count' => null]] + $options as $value => $option)
-                @php($active = (string) ($specFilters[$facet] ?? '') === (string) $value)
-                <a data-shop-link href="{{ route('shop', array_filter(['spec' => array_filter([$facet => $value] + $specFilters, 'filled')] + request()->except(['page', 'spec']))) }}" @if($active) aria-current="page" @endif class="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-4 text-sm font-medium {{ $active ? 'border-brand-700 bg-brand-700 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400' }}">{{ $option['label'] }}@if($option['count'] !== null)<span class="text-xs {{ $active ? 'text-white/80' : 'text-slate-400' }}">{{ $option['count'] }}</span>@endif</a>
+    @php($specChoices = $selectedCategory ? array_filter($facets, fn (array $options, string $facet): bool => count($options) > 1 || filled($specFilters[$facet] ?? null), ARRAY_FILTER_USE_BOTH) : [])
+    @if ($specChoices !== [])
+        <form data-shop-form action="{{ route('shop') }}" method="GET" class="flex flex-wrap gap-3">
+            @foreach (request()->except(['page', 'spec']) as $name => $value)
+                @if (is_string($value))<input type="hidden" name="{{ $name }}" value="{{ $value }}">@endif
             @endforeach
-        </x-store.chip-row>
-    @endforeach
+            @foreach ($specChoices as $facet => $options)
+                <label class="grid gap-1 text-sm font-medium text-slate-600">{{ __('store.spec_'.$facet) }}
+                    <select name="spec[{{ $facet }}]" class="min-h-11 min-w-36 rounded-lg border-slate-300 text-slate-900">
+                        <option value="">{{ __('store.any') }}</option>
+                        @foreach ($options as $value => $option)<option value="{{ $value }}" @selected((string) ($specFilters[$facet] ?? '') === (string) $value)>{{ $option['label'] }}</option>@endforeach
+                    </select>
+                </label>
+            @endforeach
+        </form>
+    @endif
     <details class="rounded-md border border-slate-200 bg-white px-4 py-2" :open="filterOpen">
         <summary @click.prevent="filterOpen = !filterOpen" class="flex min-h-11 cursor-pointer items-center justify-between font-semibold text-slate-900">{{ __('store.refine_by') }} <span aria-hidden="true">⌄</span></summary>
         <form data-shop-form action="{{ route('shop') }}" method="GET" class="mt-3 grid gap-3 sm:grid-cols-4">
