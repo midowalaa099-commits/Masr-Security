@@ -32,7 +32,7 @@
             </div>
 
             <div class="mt-8">
-                {{ $products->links() }}
+                {{ $products->links('store.pagination') }}
             </div>
         @endif
     </div>

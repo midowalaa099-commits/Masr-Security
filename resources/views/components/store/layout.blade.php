@@ -179,7 +179,7 @@
         <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 gap-10 md:grid-cols-4">
                 <div class="md:col-span-2">
-                    @include('components.store.brand', ['dark' => true])
+                    @include('components.store.brand', ['dark' => true, 'showName' => true, 'logoClass' => 'h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-white/15'])
                     <p class="mt-4 max-w-md text-sm leading-relaxed text-slate-400">{{ __('company.short_intro') }}</p>
                     <div class="mt-6 flex flex-wrap items-center gap-3">
                         @if ($companyContact['facebook'])
@@ -241,7 +241,8 @@
                         @if ($companyContact['address'])
                             <li class="flex items-start gap-2">
                                 <svg class="mt-0.5 h-4 w-4 shrink-0 text-brand-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" /></svg>
-                                <span>{{ $companyContact['address'] }}</span>
+                                {{-- Opens the company's Google Maps listing in both locales. --}}
+                                <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode(__('company.maps_query', [], 'en')) }}" target="_blank" rel="noopener" class="underline decoration-white/20 underline-offset-4 hover:text-white hover:decoration-white" title="{{ __('store.open_in_maps') }}">{{ $companyContact['address'] }}</a>
                             </li>
                         @endif
                     </ul>

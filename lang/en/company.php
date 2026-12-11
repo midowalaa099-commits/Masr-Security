@@ -66,6 +66,8 @@ return [
     'quote_intro' => 'Tell us about your space and goals. Our engineers can help with security systems, networks, access control, audio, and interactive displays—from design and supply to installation and support.',
     'contact_intro' => 'Visit our Alexandria office or speak with our team about products, installation, maintenance, or your next project.',
     'address' => '13 El-Tayyar Mahmoud Shokry Street, behind Sidi Gaber Station, Al-Yasmin Tower, next to Mostafa Gad Restaurant, Smouha, Alexandria.',
+    /** Google Maps search that opens the company's own Maps listing; the street address alone geocodes to the wrong building. */
+    'maps_query' => 'Masr Security, Sidi Gaber, Alexandria',
     'social_title' => 'Follow Masr Security',
     'company_links' => 'About Masr Security',
     'pages' => [

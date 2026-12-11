@@ -1,4 +1,4 @@
-@props(['dark' => false, 'logoClass' => 'h-10 max-w-48 object-contain object-start'])
+@props(['dark' => false, 'logoClass' => 'h-10 max-w-48 object-contain object-left', 'showName' => false])
 
 @php
     $textColor = $dark ? 'text-white' : 'text-brand-800';
@@ -9,6 +9,9 @@
 <a href="{{ route('home') }}" class="flex items-center gap-2.5">
     @if ($logo)
         <x-store.image :src="media_url($logo)" width="160" height="160" sizes="(min-width: 640px) 80px, 64px" loading="eager" :alt="setting('company_name') ?: 'MASR Security'" class="{{ $logoClass }}"  />
+        @if ($showName)
+            <span class="text-xl font-semibold tracking-tight {{ $textColor }}" dir="ltr">MASR Security</span>
+        @endif
     @else
         <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-800 shadow-md">
             <svg class="h-6 w-6 text-white" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">

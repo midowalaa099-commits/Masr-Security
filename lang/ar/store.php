@@ -174,4 +174,11 @@ return [
     'price_each' => ':price للقطعة',
     'savings_per_unit' => 'توفر :amount في كل قطعة',
     'secure_checkout' => 'نستخدم بياناتك لتوصيل هذا الطلب فقط.',
+    'pagination' => 'الصفحات',
+    'pagination_summary' => 'عرض :from–:to من :total',
+    'page_of' => 'صفحة :page من :last',
+    'go_to_page' => 'الانتقال إلى صفحة :page',
+    'previous_page' => 'الصفحة السابقة',
+    'next_page' => 'الصفحة التالية',
+    'open_in_maps' => 'افتح الموقع في خرائط جوجل',
 ];

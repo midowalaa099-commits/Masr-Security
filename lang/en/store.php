@@ -174,4 +174,11 @@ return [
     'price_each' => ':price each',
     'savings_per_unit' => 'You save :amount on each',
     'secure_checkout' => 'Your details are only used to deliver this order.',
+    'pagination' => 'Pages',
+    'pagination_summary' => 'Showing :from–:to of :total',
+    'page_of' => 'Page :page of :last',
+    'go_to_page' => 'Go to page :page',
+    'previous_page' => 'Previous page',
+    'next_page' => 'Next page',
+    'open_in_maps' => 'Open in Google Maps',
 ];

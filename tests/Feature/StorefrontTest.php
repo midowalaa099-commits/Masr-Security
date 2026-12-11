@@ -129,6 +129,18 @@ class StorefrontTest extends TestCase
             ->assertDontSee('ds-2cd1043g2-i');
     }
 
+    public function test_shop_pagination_is_translated_and_the_footer_links_the_address_to_google_maps(): void
+    {
+        Product::factory()->count(13)->create();
+
+        $this->withSession(['locale' => 'ar'])
+            ->get(route('shop'))
+            ->assertOk()
+            ->assertSee('عرض 1–12 من 13')
+            ->assertDontSee('Showing 1 to 12')
+            ->assertSee('https://www.google.com/maps/search/?api=1&query=Masr+Security%2C+Sidi+Gaber%2C+Alexandria', false);
+    }
+
     public function test_package_listing_and_detail_pages_render(): void
     {
         $componentA = Product::factory()->component()->create(['price' => 500, 'stock_quantity' => 10]);
