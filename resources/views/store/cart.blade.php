@@ -34,7 +34,7 @@
                                 </a>
 
                                 <div class="flex min-w-0 flex-1 flex-col">
-                                    <div class="flex items-start justify-between gap-3">
+                                    <div class="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                                         <div class="min-w-0">
                                             @if (! $item->isAvailable)
                                                 <p class="text-xs font-medium text-rose-700">{{ __('store.item_unavailable') }}</p>
@@ -47,7 +47,7 @@
                                                 <p class="mt-0.5 text-xs font-medium text-emerald-700">{{ __('store.savings_per_unit', ['amount' => money($item->savingsPerUnit())]) }}</p>
                                             @endif
                                         </div>
-                                        <div class="shrink-0 whitespace-nowrap text-end">
+                                        <div class="shrink-0 whitespace-nowrap sm:text-end">
                                             <p class="text-base font-semibold text-slate-900 tabular-nums">{{ $item->model->requiresQuote() ? __('store.quote_price') : money($item->lineTotal()) }}</p>
                                             <p class="text-xs text-slate-500 tabular-nums">{{ $item->model->requiresQuote() ? __('store.quote_required') : __('store.price_each', ['price' => money($item->unitPrice)]) }}</p>
                                         </div>

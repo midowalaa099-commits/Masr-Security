@@ -130,7 +130,7 @@
 
                 <ul class="mt-4 max-h-72 space-y-3 overflow-y-auto pe-1">
                     @foreach ($items as $item)
-                        <li class="flex items-center gap-3">
+                        <li class="flex items-start gap-3">
                             <span class="block h-12 w-12 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-white p-1">
                                 @if ($item->imageUrl)
                                     <x-store.image :src="$item->imageUrl" :alt="$item->name" width="96" height="96" sizes="48px" class="h-full w-full object-contain" />
@@ -138,9 +138,11 @@
                             </span>
                             <div class="min-w-0 flex-1">
                                 <p class="line-clamp-2 text-xs font-medium text-slate-800">{{ $item->name }}</p>
-                                <p class="text-xs text-slate-500 tabular-nums">{{ $item->quantity }} × {{ money($item->unitPrice) }}</p>
+                                <p class="mt-0.5 flex items-baseline justify-between gap-2 tabular-nums">
+                                    <span class="text-xs text-slate-500">{{ $item->quantity }} × {{ money($item->unitPrice) }}</span>
+                                    <span class="whitespace-nowrap text-sm font-medium text-slate-900">{{ money($item->lineTotal()) }}</span>
+                                </p>
                             </div>
-                            <span class="text-sm font-medium text-slate-900 tabular-nums">{{ money($item->lineTotal()) }}</span>
                         </li>
                     @endforeach
                 </ul>
