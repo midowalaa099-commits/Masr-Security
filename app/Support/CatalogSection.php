@@ -2,36 +2,47 @@
 
 namespace App\Support;
 
+use App\Models\ProductBrand;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class CatalogSection
 {
-    /** @return array<string, string> */
-    public static function options(): array
+    /**
+     * @param  Collection<int, ProductBrand>  $brands
+     * @return array<string, string>
+     */
+    public static function options(Collection $brands): array
     {
-        return [
+        $options = [
             'all' => app()->getLocale() === 'ar' ? 'جميع المنتجات' : 'All Products',
-            'hikvision' => 'Hikvision',
-            'hilook' => 'HiLook',
-            'ezviz' => 'EZVIZ',
-            'audio-systems' => app()->getLocale() === 'ar' ? 'الأنظمة الصوتية' : 'Audio Systems',
         ];
+        foreach ($brands as $brand) {
+            $options[self::key($brand)] = $brand->name;
+        }
+
+        return $options;
     }
 
-    public static function normalize(mixed $section): string
+    /** @param array<string, string> $options */
+    public static function normalize(mixed $section, array $options): string
     {
         $section = is_string($section) ? mb_strtolower(trim($section)) : '';
 
-        return array_key_exists($section, self::options()) ? $section : 'all';
+        return array_key_exists($section, $options) ? $section : 'all';
     }
 
-    /** @param list<int> $audioCategoryIds */
-    public static function apply(Builder $query, string $section, array $audioCategoryIds): void
+    public static function key(ProductBrand $brand): string
     {
-        if ($section === 'audio-systems') {
-            $query->whereIn('category_id', $audioCategoryIds);
-        } elseif (in_array($section, ['hikvision', 'hilook', 'ezviz'], true)) {
-            $query->whereRaw('LOWER(TRIM(brand)) = ?', [$section]);
+        $name = mb_strtolower(trim($brand->name));
+
+        return in_array($name, ['hikvision', 'hilook', 'ezviz'], true) ? $name : 'brand-'.$brand->id;
+    }
+
+    public static function apply(Builder $query, ?ProductBrand $brand): void
+    {
+        if ($brand !== null) {
+            $query->whereRaw('LOWER(TRIM(brand)) = ?', [mb_strtolower(trim($brand->name))]);
         }
     }
 }

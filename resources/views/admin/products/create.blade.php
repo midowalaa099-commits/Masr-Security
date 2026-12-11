@@ -102,6 +102,7 @@
                     <x-input-label for="price" :value="__('admin.price')" />
                     <x-text-input id="price" type="number" step="0.01" min="0.01" name="price" class="mt-1 block w-full" :value="old('price')" required />
                     <p class="mt-1 text-xs text-slate-500">{{ __('admin.price_includes_shipping') }}</p>
+                    <p class="mt-1 text-sm text-slate-500">{{ __('admin.quote_price_help') }}</p>
                     <x-input-error :messages="$errors->get('price')" class="mt-2" />
                 </div>
                 <div>

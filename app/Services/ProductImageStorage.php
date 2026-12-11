@@ -5,46 +5,90 @@ namespace App\Services;
 use App\Models\Product;
 use App\Models\ProductImage;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class ProductImageStorage
 {
     public function __construct(private readonly MediaStorage $storage) {}
 
-    /**
-     * @param  array<int, UploadedFile>  $files
-     */
-    public function storeMany(Product $product, array $files): void
+    /** @param array<int, UploadedFile> $files @return array<int, ProductImage> */
+    public function storeMany(Product $product, array $files, bool $illustrative = false): array
     {
-        $sortOrder = $this->nextSortOrder($product);
+        if ($files === []) {
+            return [];
+        }
+        $uploaded = [];
+        try {
+            return DB::transaction(function () use ($product, $files, $illustrative, &$uploaded): array {
+                Product::query()->whereKey($product->id)->lockForUpdate()->first();
+                if ($product->images()->count() + count($files) > 8) {
+                    throw ValidationException::withMessages(['images' => __('admin.image_limit')]);
+                }
+                $sortOrder = $this->nextSortOrder($product);
+                foreach ($files as $file) {
+                    $uploaded[] = $this->persist($product, $file, $sortOrder++, $illustrative);
+                }
 
-        foreach ($files as $file) {
-            $this->store($product, $file, $sortOrder++);
+                return $uploaded;
+            });
+        } catch (Throwable $exception) {
+            foreach ($uploaded as $image) {
+                $this->cleanup($image->storage_key);
+            }
+            throw $exception;
         }
     }
 
-    public function store(Product $product, UploadedFile $file, ?int $sortOrder = null): ProductImage
+    public function store(Product $product, UploadedFile $file, ?int $sortOrder = null, bool $illustrative = false): ProductImage
     {
-        $storageKey = $this->storage->store($file, 'products');
+        if ($sortOrder === null) {
+            return $this->storeMany($product, [$file], $illustrative)[0];
+        }
 
-        try {
-            return $product->images()->create([
-                'path' => 'supabase',
-                'storage_key' => $storageKey,
-                'sort_order' => $sortOrder ?? $this->nextSortOrder($product),
-            ]);
-        } catch (Throwable $persistenceException) {
-            try {
-                $this->storage->delete($storageKey);
-            } catch (Throwable $cleanupException) {
-                Log::error('product_image.upload_cleanup_failed', [
-                    'storage_key' => $storageKey,
-                    'exception' => $cleanupException,
-                ]);
+        return DB::transaction(function () use ($product, $file, $sortOrder, $illustrative): ProductImage {
+            Product::query()->whereKey($product->id)->lockForUpdate()->first();
+            if ($product->images()->count() >= 8) {
+                throw ValidationException::withMessages(['images' => __('admin.image_limit')]);
             }
 
-            throw $persistenceException;
+            return $this->persist($product, $file, $sortOrder, $illustrative);
+        });
+    }
+
+    private function persist(Product $product, UploadedFile $file, int $sortOrder, bool $illustrative): ProductImage
+    {
+        $storageKey = $this->storage->store($file, 'products');
+        try {
+            return DB::transaction(fn (): ProductImage => $product->images()->create([
+                'path' => $illustrative ? ProductImage::REFERENCE_PATH : 'supabase',
+                'storage_key' => $storageKey,
+                'sort_order' => $sortOrder,
+            ]));
+        } catch (Throwable $exception) {
+            $this->cleanup($storageKey);
+            throw $exception;
+        }
+    }
+
+    private function cleanup(string $storageKey): void
+    {
+        try {
+            $this->storage->delete($storageKey);
+        } catch (Throwable $exception) {
+            Log::error('product_image.upload_cleanup_failed', ['storage_key' => $storageKey, 'exception' => $exception]);
+        }
+    }
+
+    /** @param array<int, ProductImage> $images */
+    public function discardUploads(array $images): void
+    {
+        foreach ($images as $image) {
+            if (! ProductImage::query()->whereKey($image->id)->exists()) {
+                $this->cleanup($image->storage_key);
+            }
         }
     }
 

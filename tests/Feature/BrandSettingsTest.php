@@ -310,9 +310,9 @@ class BrandSettingsTest extends TestCase
             ->assertSee('/storage/site/hero/hero.png')
             ->assertSee('/storage/site/gallery/gallery-1.png')
             ->assertSee('/storage/site/gallery/gallery-2.png')
-            ->assertSee('Why choose us')
-            ->assertSee('>Security cameras, NVR/DVR recorders and accessories</p>', false)
-            ->assertSee('>Interactive display solutions</p>', false)
+            ->assertDontSee('Why choose us')
+            ->assertDontSee('>Security cameras, NVR/DVR recorders and accessories</p>', false)
+            ->assertDontSee('>Interactive display solutions</p>', false)
             ->assertSee('https://www.facebook.com/profile.php?id=61586652051946');
     }
 
@@ -325,20 +325,21 @@ class BrandSettingsTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('/images/branding/masr-security-logo.jpg')
-            ->assertSee('/images/branding/masr-security-hero.jpg')
+            ->assertSee('/images/branding/masr-security-logo-160.webp')
+            ->assertSee('/images/branding/masr-security-hero-1920.webp')
             ->assertDontSee('/storage/images/branding/');
     }
 
-    public function test_arabic_why_choose_us_preserves_complete_lines_and_unicode_characters(): void
+    public function test_arabic_homepage_omits_why_choose_us_even_when_configured(): void
     {
         app(SettingsService::class)->set('why_points_ar', "  كاميرات مراقبة ومسجلات وإكسسوارات\r\n \t\nحلول الشاشات التفاعلية\u{2028}أنظمة أمنية احترافية للمنازل والشركات  ");
 
         $this->withSession(['locale' => 'ar'])
             ->get(route('home'))
-            ->assertSee('>كاميرات مراقبة ومسجلات وإكسسوارات</p>', false)
-            ->assertSee('>حلول الشاشات التفاعلية</p>', false)
-            ->assertSee('>أنظمة أمنية احترافية للمنازل والشركات</p>', false)
+            ->assertDontSee('لماذا تختارنا')
+            ->assertDontSee('>كاميرات مراقبة ومسجلات وإكسسوارات</p>', false)
+            ->assertDontSee('>حلول الشاشات التفاعلية</p>', false)
+            ->assertDontSee('>أنظمة أمنية احترافية للمنازل والشركات</p>', false)
             ->assertDontSee("\u{FFFD}");
     }
 
@@ -349,7 +350,7 @@ class BrandSettingsTest extends TestCase
             ->assertDontSee('Security products and solutions from the Hikvision distribution channel.')
             ->assertDontSee('A look at the security systems we supply and configure.')
             ->assertDontSee('Why choose us')
-            ->assertDontSee('tel:');
+            ->assertSee('tel:01022160604');
     }
 
     public function test_homepage_hides_why_choose_us_when_points_are_whitespace(): void

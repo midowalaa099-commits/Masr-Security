@@ -31,7 +31,7 @@
                                 <a href="{{ $item->type === 'package' ? route('packages.show', $item->model) : route('products.show', $item->model) }}"
                                     class="block h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
                                     @if ($item->imageUrl)
-                                        <img src="{{ $item->imageUrl }}" alt="{{ $item->name }}" class="h-full w-full object-cover">
+                                        <x-store.image :src="$item->imageUrl" :alt="$item->name" width="96" height="96" sizes="64px" class="h-full w-full object-cover" />
                                     @else
                                         <div class="flex h-full w-full items-center justify-center text-slate-300">
                                             <svg class="h-8 w-8" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
@@ -58,8 +58,8 @@
                                             </p>
                                         </div>
                                         <div class="text-end">
-                                            <p class="text-base font-bold text-slate-900">{{ money($item->lineTotal()) }}</p>
-                                            <p class="text-xs text-slate-400">{{ money($item->unitPrice) }} × {{ $item->quantity }}</p>
+                                            <p class="text-base font-bold text-slate-900">{{ $item->model->requiresQuote() ? __('store.quote_price') : money($item->lineTotal()) }}</p>
+                                            <p class="text-xs text-slate-400">{{ $item->model->requiresQuote() ? __('store.quote_required') : money($item->unitPrice).' × '.$item->quantity }}</p>
                                         </div>
                                     </div>
 
@@ -122,11 +122,13 @@
                         </p>
                     @endif
 
+                    @unless ($items->contains(fn ($item) => $item->model->requiresQuote()))
                     <a href="{{ route('checkout.index') }}"
                         class="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-brand-900/20 transition hover:bg-brand-800">
                         {{ __('store.checkout_now') }}
                         <svg class="h-4 w-4 rtl:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
                     </a>
+                    @endunless
                 </aside>
             </div>
         @endif

@@ -106,6 +106,7 @@
                     <x-input-label for="price" :value="__('admin.price')" />
                     <x-text-input id="price" type="number" step="0.01" min="0.01" name="price" class="mt-1 block w-full" :value="old('price', $product->price)" required />
                     <p class="mt-1 text-xs text-slate-500">{{ __('admin.price_includes_shipping') }}</p>
+                    <p class="mt-1 text-sm text-slate-500">{{ __('admin.quote_price_help') }}</p>
                     <x-input-error :messages="$errors->get('price')" class="mt-2" />
                 </div>
                 <div>
@@ -158,58 +159,10 @@
             </div>
 
             <div class="ui-panel space-y-6 rounded-3xl p-5 sm:p-7 lg:col-span-2">
-                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">{{ __('admin.images') }}</h2>
-
-                <div x-data="{
-                    images: @json($product->images->map(fn ($image) => ['id' => $image->id, 'url' => $image->url, 'sort_order' => $image->sort_order])->values()),
-                    move(index, delta) {
-                        const target = index + delta;
-                        if (target < 0 || target >= this.images.length) return;
-                        const [item] = this.images.splice(index, 1);
-                        this.images.splice(target, 0, item);
-                        fetch('{{ route('admin.products.images.reorder') }}', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                                'Accept': 'application/json',
-                            },
-                            body: JSON.stringify({ ids: this.images.map((image) => image.id) }),
-                        });
-                    },
-                }">
-                    <div class="mb-4 flex flex-wrap items-start gap-3">
-                        <template x-for="(image, index) in images" :key="image.id">
-                            <div class="group relative">
-                                <img :src="image.url" alt="" class="h-20 w-20 rounded-xl border border-slate-200 object-cover">
-                                <div class="mt-1 flex items-center justify-center gap-1">
-                                    <button type="button" x-on:click="move(index, -1)" :disabled="index === 0"
-                                        class="rounded border border-slate-200 px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30">←</button>
-                                    <button type="button" x-on:click="move(index, 1)" :disabled="index === images.length - 1"
-                                        class="rounded border border-slate-200 px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30">→</button>
-                                    <form :action="`{{ route('admin.products.images.destroy', '__ID__') }}`.replace('__ID__', image.id)"
-                                        method="POST" x-on:submit="if (!confirm('{{ __('store.are_you_sure') }}')) $event.preventDefault();">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="rounded border border-rose-200 px-1.5 py-0.5 text-rose-500 hover:bg-rose-50">×</button>
-                                    </form>
-                                </div>
-                            </div>
-                        </template>
-                        <span x-show="!images.length" class="text-sm text-slate-400">{{ __('admin.no_images') }}</span>
-                    </div>
-
-                    <form method="POST" action="{{ route('admin.products.images.store', $product) }}" enctype="multipart/form-data" class="mb-4 flex gap-2">
-                        @csrf
-                        <input type="file" name="image" accept="image/*" required
-                            class="block w-full rounded-lg border border-slate-300 text-sm text-slate-500 file:mr-3 file:rounded-l-lg file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-slate-700" />
-                        <button type="submit" class="shrink-0 rounded-lg bg-slate-800 px-4 py-2 text-sm font-bold text-white hover:bg-slate-900">{{ __('admin.upload') }}</button>
-                    </form>
-
                     <h2 class="pt-2 text-sm font-bold uppercase tracking-wider text-slate-400">{{ __('admin.specs') }}</h2>
 
                     <div x-data="{
-                        specs: @json($existingSpecs),
+                        specs: {{ Illuminate\Support\Js::from($existingSpecs) }},
                         add() { this.specs.push({ id: null, key: '', value_en: '', value_ar: '' }); },
                         remove(index) { this.specs.splice(index, 1); },
                     }">
@@ -233,7 +186,6 @@
                             {{ __('admin.add_spec') }}
                         </button>
                     </div>
-                </div>
             </div>
         </div>
 
@@ -248,6 +200,39 @@
             </div>
         </div>
         </form>
+        <section class="ui-panel mt-6 rounded-3xl p-5 sm:p-7">
+            <h2 class="ui-eyebrow text-slate-500">{{ __('admin.images') }}</h2>
+            @php($galleryImages = $product->images->map(fn ($image) => ['id' => $image->id, 'url' => $image->url, 'illustrative' => $image->isIllustrative()])->values())
+            @php($galleryOptions = ['productId' => $product->id, 'reorderUrl' => route('admin.products.images.reorder'), 'csrf' => csrf_token(), 'errorMessage' => __('admin.image_save_failed')])
+            <div x-data="productGallery({{ Illuminate\Support\Js::from($galleryImages) }}, {{ Illuminate\Support\Js::from($galleryOptions) }})">
+                <p x-cloak x-show="error" x-text="error" role="alert" class="my-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700"></p>
+                <div class="my-4 flex flex-wrap items-start gap-3">
+                    @foreach ($product->images as $index => $image)
+                        <div x-bind:style="'order:' + images.findIndex(image => image.id === {{ $image->id }})">
+                            <x-store.image :src="$image->url" alt="{{ $product->trans('name') }}" class="h-24 w-24 rounded-xl border border-slate-200 object-contain" width="160" height="160" sizes="96px" />
+                            @if ($image->isIllustrative())<p class="max-w-24 text-xs text-slate-500">{{ __('admin.illustrative_photo') }}</p>@endif
+                            <div class="mt-1 flex items-center justify-center gap-1">
+                                <button type="button" x-on:click="move({{ $image->id }}, -1)" :disabled="saving || images[0].id === {{ $image->id }}" class="rounded border px-2 py-1 disabled:opacity-30" aria-label="{{ __('admin.catalog_previous') }}">←</button>
+                                <button type="button" x-on:click="move({{ $image->id }}, 1)" :disabled="saving || images[images.length - 1].id === {{ $image->id }}" class="rounded border px-2 py-1 disabled:opacity-30" aria-label="{{ __('admin.catalog_next') }}">→</button>
+                                <form action="{{ route('admin.products.images.destroy', $image) }}" method="POST">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" :disabled="saving" class="rounded border border-rose-200 px-2 py-1 text-rose-500" aria-label="{{ __('admin.delete') }}">×</button>
+                                </form>
+                            </div>
+                        </div>
+                    @endforeach
+                    @if ($product->images->isEmpty())<p class="text-sm text-slate-400">{{ __('admin.no_images') }}</p>@endif
+                </div>
+                <form method="POST" action="{{ route('admin.products.images.store', $product) }}" enctype="multipart/form-data" class="flex flex-wrap gap-2">
+                    @csrf
+                    <input type="file" name="images[]" multiple accept="image/jpeg,image/png,image/webp" required class="block w-full rounded-lg border border-slate-300 text-sm sm:w-auto" />
+                    <button type="submit" class="rounded-lg bg-slate-800 px-4 py-2 font-bold text-white">{{ __('admin.upload') }}</button>
+                </form>
+                <p class="mt-2 text-sm text-slate-500">{{ __('admin.max_images') }}</p>
+                <x-input-error :messages="$errors->get('images')" class="mt-2" />
+                @foreach ($errors->get('images.*') as $messages)<x-input-error :messages="$messages" class="mt-2" />@endforeach
+            </div>
+        </section>
     </div>
 
 </x-admin.layout>

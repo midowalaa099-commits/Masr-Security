@@ -5,8 +5,12 @@ namespace App\Providers;
 use App\Contracts\PaymentGatewayInterface;
 use App\Models\Category;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Package;
+use App\Models\PackageItem;
 use App\Models\Product;
+use App\Models\ProductBrand;
+use App\Models\ProductImage;
 use App\Models\QuoteRequest;
 use App\Models\User;
 use App\Policies\CategoryPolicy;
@@ -15,10 +19,13 @@ use App\Policies\PackagePolicy;
 use App\Policies\ProductPolicy;
 use App\Policies\QuoteRequestPolicy;
 use App\Services\CatalogCategories;
+use App\Services\CatalogMetadata;
+use App\Services\DashboardSummary;
 use App\Services\Payments\PaymobGateway;
 use App\Services\SettingsService;
 use App\Support\EscapedSQLiteGrammar;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Database\SQLiteConnection;
 use Illuminate\Http\Request;
@@ -32,6 +39,8 @@ use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
+    private bool $catalogInvalidationPending = false;
+
     /**
      * Register any application services.
      */
@@ -47,6 +56,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Model::preventLazyLoading(! $this->app->isProduction());
+
         Event::listen(ConnectionEstablished::class, function (ConnectionEstablished $event): void {
             if ($event->connection instanceof SQLiteConnection) {
                 $event->connection->setQueryGrammar(new EscapedSQLiteGrammar($event->connection));
@@ -55,11 +66,24 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('quote-submissions', fn (Request $request): Limit => Limit::perMinute(5)->by($request->ip()));
 
-        foreach (['saved', 'deleted'] as $event) {
-            Category::$event(function (): void {
-                CatalogCategories::forget();
-                DB::afterCommit(fn () => CatalogCategories::forget());
-            });
+        foreach ([Category::class, Product::class, ProductImage::class, ProductBrand::class, Package::class, PackageItem::class, Order::class, OrderItem::class] as $model) {
+            foreach (['saved', 'deleted'] as $event) {
+                $model::$event(function (): void {
+                    if ($this->catalogInvalidationPending) {
+                        return;
+                    }
+                    $this->catalogInvalidationPending = true;
+                    DB::afterRollBack(function (): void {
+                        $this->catalogInvalidationPending = false;
+                    });
+                    DB::afterCommit(function (): void {
+                        $this->catalogInvalidationPending = false;
+                        CatalogCategories::forget();
+                        CatalogMetadata::forget();
+                        DashboardSummary::forget();
+                    });
+                });
+            }
         }
 
         Product::updating(function (Product $product): void {

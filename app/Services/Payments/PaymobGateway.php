@@ -303,28 +303,6 @@ class PaymobGateway implements PaymentGatewayInterface
             }
         }
 
-        // 3. By our own order number echoed back as merchant_order_id.
-        $merchantOrderId = $data['merchant_order_id']
-            ?? (is_array($data['order'] ?? null) ? ($data['order']['merchant_order_id'] ?? null) : null);
-
-        if ($merchantOrderId !== null) {
-            $order = Order::query()
-                ->whereIn('status', ['pending', 'awaiting_payment'])
-                ->where('order_number', (string) $merchantOrderId)
-                ->first();
-
-            if ($order !== null) {
-                $payment = $order->payments()
-                    ->where('status', PaymentStatus::Pending->value)
-                    ->latest()
-                    ->first() ?? $order->payments()->latest()->first();
-
-                if ($payment !== null) {
-                    return $this->amountMatches($payment, $amountCents) ? $payment : null;
-                }
-            }
-        }
-
         return null;
     }
 
@@ -347,9 +325,9 @@ class PaymobGateway implements PaymentGatewayInterface
         $success = filter_var($data['success'] ?? false, FILTER_VALIDATE_BOOL);
         $pending = filter_var($data['pending'] ?? false, FILTER_VALIDATE_BOOL);
 
-        $status = $success && ! $pending
-            ? PaymentStatus::Success
-            : (! $success ? PaymentStatus::Failed : PaymentStatus::Pending);
+        $status = $pending
+            ? PaymentStatus::Pending
+            : ($success ? PaymentStatus::Success : PaymentStatus::Failed);
 
         $transactionId = $data['id'] ?? $data['transaction_id'] ?? null;
         $orderId = $data['order_id'] ?? ($data['order']['id'] ?? null);

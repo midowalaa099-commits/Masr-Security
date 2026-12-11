@@ -1,0 +1,214 @@
+@plugin "@tailwindcss/forms";
+
+/* Shared MASR identity across the storefront, accounts, authentication and admin. */
+@theme {
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dbe6fd;
+  --color-brand-200: #bcd0fb;
+  --color-brand-300: #8fb0f8;
+  --color-brand-400: #5a84f2;
+  --color-brand-500: #335de0;
+  --color-brand-600: #2342c9;
+  --color-brand-700: #1d35a3;
+  --color-brand-800: #1b2f80;
+  --color-brand-900: #14254f;
+  --color-brand-950: #0b1631;
+
+  --color-navy-950: #081324;
+
+  /* Readex Pro covers Arabic and Latin in one design, so both locales share a voice. */
+  --font-sans: "Readex Pro", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+
+  --animate-rec-blink: rec-blink 1.4s step-end infinite;
+
+  @keyframes rec-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+[x-cloak] {
+  display: none !important;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    text-size-adjust: 100%;
+  }
+
+  ::selection {
+    color: white;
+    background: var(--color-brand-700);
+  }
+
+  :focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--color-brand-500) 45%, transparent);
+    outline-offset: 3px;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  select,
+  textarea {
+    border-radius: 0.75rem;
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #94a3b8;
+  }
+}
+
+@layer components {
+  .ui-panel {
+    border: 1px solid rgb(226 232 240 / 0.9);
+    border-radius: 1.25rem;
+    background: white;
+    box-shadow: 0 16px 44px -38px rgb(15 23 42 / 0.28);
+  }
+
+  .ui-button-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    border-radius: 0.875rem;
+    background: var(--color-brand-700);
+    padding: 0.75rem 1.25rem;
+    color: white;
+    font-weight: 700;
+    box-shadow: 0 8px 20px -12px rgb(29 53 163 / 0.65);
+    transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  .ui-button-primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: var(--color-brand-800);
+    box-shadow: 0 12px 24px -12px rgb(29 53 163 / 0.58);
+  }
+
+  .ui-eyebrow {
+    color: var(--color-brand-700);
+    font-size: 0.875rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .account-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 2rem;
+  }
+
+  .account-sidebar {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-brand-100);
+    border-radius: 1.25rem;
+    background: white;
+    box-shadow: 0 12px 36px -28px rgb(8 19 36 / 0.3);
+  }
+
+  .account-identity {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.25rem;
+    color: white;
+    background: linear-gradient(135deg, var(--color-brand-900), var(--color-navy-950));
+    border-bottom: 3px solid var(--color-brand-500);
+  }
+
+  .account-content h1 {
+    overflow-wrap: anywhere;
+  }
+
+  .account-empty {
+    display: flex;
+    min-height: 23rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    border: 1px solid var(--color-brand-100);
+    border-radius: 1.25rem;
+    background: radial-gradient(ellipse at top, var(--color-brand-50), transparent 65%), white;
+    padding: 2rem 1.5rem;
+    text-align: center;
+  }
+
+  @media (min-width: 64rem) {
+    .account-shell {
+      grid-template-columns: 16rem minmax(0, 1fr);
+      gap: 2.5rem;
+    }
+  }
+}
+
+body[data-app-shell="store"] {
+  background-image: radial-gradient(ellipse at top, rgb(219 230 253 / 0.32), transparent 42rem);
+}
+
+/* Arabic letter spacing breaks the script's connected letterforms. */
+.ui-eyebrow:lang(ar),
+[class*="tracking-"]:lang(ar) {
+  letter-spacing: normal;
+}
+
+body main table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+body main table thead th {
+  background-color: #f8fafc;
+}
+
+body main table tbody tr {
+  transition: background-color 140ms ease;
+}
+
+body main table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+

@@ -616,7 +616,7 @@ class ProductionAuditTest extends TestCase
         $this->assertSame(5, (int) $product->fresh()->stock_quantity);
     }
 
-    public function test_deleting_a_category_does_not_delete_its_products(): void
+    public function test_deleting_a_used_category_is_blocked_without_detaching_products(): void
     {
         $admin = User::factory()->admin()->create();
 
@@ -625,8 +625,8 @@ class ProductionAuditTest extends TestCase
 
         $this->actingAs($admin)->delete(route('admin.categories.destroy', $category))->assertRedirect();
 
-        $this->assertDatabaseMissing('categories', ['id' => $category->id]);
-        $this->assertDatabaseHas('products', ['id' => $product->id, 'category_id' => null]);
+        $this->assertDatabaseHas('categories', ['id' => $category->id]);
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'category_id' => $category->id]);
     }
 
     // ------------------------------------------------------------- helpers

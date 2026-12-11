@@ -23,7 +23,7 @@ class AdminBulkPricingController extends Controller
         return view('admin.pricing.index', [
             'brands' => Product::query()->whereNotNull('brand')->distinct()->orderBy('brand')->pluck('brand'),
             'categories' => Category::query()->orderBy('name_en')->get(['id', 'name_en', 'name_ar']),
-            'productOptions' => $options->initial(collect((array) old('product_ids', []))->take(1000)
+            'productOptions' => $options->initial(collect((array) old('product_ids', $request->session()->get('bulk_pricing_ids', [])))->take(1000)
                 ->filter(fn ($id): bool => filter_var($id, FILTER_VALIDATE_INT) !== false)
                 ->map(fn ($id): int => (int) $id)->values()->all(), activeOnly: false)->map($options->option(...)),
             'productCount' => Product::query()->count(),

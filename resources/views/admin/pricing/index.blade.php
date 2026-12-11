@@ -35,7 +35,7 @@
 
         <form method="POST" action="{{ route('admin.pricing.store') }}"
             x-data="{
-                scope: @js(old('scope', 'all')),
+                scope: @js(old('scope', session()->has('bulk_pricing_ids') ? 'selected' : 'all')),
                 operation: @js(old('operation', 'percentage')),
                 direction: @js(old('direction', 'increase')),
                 target: @js(old('target', 'regular')),
@@ -79,7 +79,7 @@
                             <span class="relative">
                                 <select name="scope" x-model="scope" class="w-full appearance-none rounded-xl border-slate-200 bg-slate-50 px-4 py-3 pe-10 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10">
                                     @foreach (['all', 'brand', 'category', 'selected'] as $value)
-                                        <option value="{{ $value }}" @selected(old('scope', 'all') === $value)>{{ __('pricing.'.$value) }}</option>
+                                        <option value="{{ $value }}" @selected(old('scope', session()->has('bulk_pricing_ids') ? 'selected' : 'all') === $value)>{{ __('pricing.'.$value) }}</option>
                                     @endforeach
                                 </select>
                                 <svg class="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
@@ -113,7 +113,7 @@
                         </label>
                     </div>
 
-                    <fieldset x-cloak x-show="scope === 'selected'" class="grid gap-3" x-data="productCatalog(@js(['products' => $productOptions, 'selectedIds' => array_values((array) old('product_ids', [])), 'searchUrl' => route('admin.products.options'), 'activeOnly' => false]))">
+                    <fieldset x-cloak x-show="scope === 'selected'" class="grid gap-3" x-data="productCatalog(@js(['products' => $productOptions, 'selectedIds' => array_values((array) old('product_ids', session('bulk_pricing_ids', []))), 'searchUrl' => route('admin.products.options'), 'activeOnly' => false]))">
                         <legend class="mb-3 text-sm font-bold text-slate-700">{{ __('pricing.selected') }}</legend>
                         <x-admin.catalog-search />
                         <template x-for="id in selectedIds" :key="id"><input type="hidden" name="product_ids[]" :value="id"></template>

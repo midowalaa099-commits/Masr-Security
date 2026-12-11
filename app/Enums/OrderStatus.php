@@ -14,15 +14,7 @@ enum OrderStatus: string
 
     public function label(): string
     {
-        return match ($this) {
-            self::Pending => 'Pending',
-            self::AwaitingPayment => 'Awaiting Payment',
-            self::Paid => 'Paid',
-            self::Processing => 'Processing',
-            self::Shipped => 'Shipped',
-            self::Delivered => 'Delivered',
-            self::Cancelled => 'Cancelled',
-        };
+        return __('store.status_'.$this->value);
     }
 
     /**

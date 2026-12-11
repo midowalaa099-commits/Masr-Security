@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\Package;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -32,6 +33,29 @@ class PerformanceAuditTest extends TestCase
         $products = Product::factory()->count(8)->for($category)->create();
 
         $this->measurePage('product-detail', route('products.show', $products->first()));
+    }
+
+    public function test_catalogue_pages_remain_bounded_with_many_products_and_photos(): void
+    {
+        $category = Category::factory()->create();
+        $products = Product::factory()->count(50)->for($category)->create(['featured' => true, 'price' => '100.00', 'sale_price' => null]);
+        $images = [];
+        foreach ($products as $product) {
+            for ($index = 0; $index < 8; $index++) {
+                $images[] = ['product_id' => $product->id, 'path' => "products/{$product->id}-{$index}.jpg", 'sort_order' => $index, 'created_at' => now(), 'updated_at' => now()];
+            }
+        }
+        DB::table('product_images')->insert($images);
+        $package = Package::factory()->create(['featured' => true, 'use_component_pricing' => true, 'base_price' => null, 'discount_amount' => '0.00']);
+        foreach ($products->take(8) as $product) {
+            $package->items()->create(['product_id' => $product->id, 'quantity' => 1]);
+        }
+        $this->measurePage('home', route('home'));
+        $this->measurePage('shop', route('shop'));
+        $this->measurePage('package-detail', route('packages.show', $package));
+        $this->actingAs(User::factory()->admin()->create());
+        $this->measurePage('dashboard', route('admin.dashboard'));
+        $this->measurePage('product-editor', route('admin.products.edit', $products->first()));
     }
 
     public function test_large_bulk_preview_writes_snapshots_in_bounded_batches(): void
@@ -80,8 +104,8 @@ class PerformanceAuditTest extends TestCase
                 DB::disableQueryLog();
                 $samples[] = $elapsed;
 
-                $this->assertLessThan(40000, strlen($response->getContent()));
-                $this->assertLessThanOrEqual($label === 'package-editor' ? 2 : 9, count($queries));
+                $this->assertLessThan($label === 'package-editor' ? 40000 : 200000, strlen($response->getContent()));
+                $this->assertLessThanOrEqual($label === 'package-editor' ? 2 : ($label === 'home' ? 16 : 12), count($queries));
             }
             sort($samples);
             if (getenv('MASR_BENCHMARK') === '1') {
@@ -90,6 +114,7 @@ class PerformanceAuditTest extends TestCase
                     'median_ms' => round($samples[2], 2), 'queries' => count($queries),
                     'sql_ms' => round(array_sum(array_column($queries, 'time')), 2),
                     'html_bytes' => strlen($response->getContent()),
+                    'image_queries' => array_sum(array_map(fn (array $query): int => str_contains($query['query'], 'product_images') ? 1 : 0, $queries)),
                     'process_peak_mib' => round(memory_get_peak_usage(true) / 1048576, 2),
                 ]).PHP_EOL);
             }

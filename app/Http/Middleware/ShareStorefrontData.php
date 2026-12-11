@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Services\CartService;
 use App\Services\CatalogCategories;
 use App\Services\SettingsService;
+use App\Support\CompanyProfile;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ class ShareStorefrontData
         View::share([
             'storefrontNavigationCategories' => $categories,
             'storeSettings' => $settings,
+            'companyContact' => CompanyProfile::contacts($settings),
             'storefrontCartCount' => $cartCount,
         ]);
 

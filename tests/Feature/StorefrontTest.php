@@ -64,9 +64,9 @@ class StorefrontTest extends TestCase
             ->assertSee('Skip to content')
             ->assertSee('aria-label="Navigation"', false)
             ->assertSee('All rights reserved.')
-            ->assertSee('100%')
-            ->assertSee('24 months')
-            ->assertSee('Nationwide');
+            ->assertSee('100% original products')
+            ->assertSee('24-month warranty')
+            ->assertSee('Delivery to every governorate');
 
         $this->withSession(['locale' => 'ar'])
             ->get(route('home'))
@@ -88,6 +88,11 @@ class StorefrontTest extends TestCase
         $this->get(route('categories.show', $category))->assertOk()->assertSee($product->name_en);
         $this->get(route('shop', ['category' => $category->id]))->assertOk();
         $this->get(route('products.show', $product))->assertOk()->assertSee($product->name_en);
+    }
+
+    public function test_category_urls_with_non_numeric_identifiers_return_not_found(): void
+    {
+        $this->get(route('categories.show', ['category' => 'cables-connectors']))->assertNotFound();
     }
 
     public function test_zero_private_stock_does_not_hide_a_product_or_expose_stock_status(): void

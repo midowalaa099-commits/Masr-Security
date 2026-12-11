@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <x-favicon />
+    <x-fonts />
     <title>{{ isset($title) ? $title.' — '.__('admin.dashboard').' — '.setting('company_name') : __('admin.dashboard').' — '.setting('company_name') }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/admin.css', 'resources/js/admin.js'])
 </head>
 <body data-app-shell="admin" class="h-full bg-slate-50 font-sans text-slate-800 antialiased" x-data="{ sidebarOpen: false }">
 
@@ -20,7 +21,7 @@
             <div class="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-5">
                 <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5">
                     @if (setting('site_logo'))
-                        <img src="{{ media_url(setting('site_logo')) }}" alt="{{ setting('company_name') ?: 'MASR Security' }}" class="h-10 max-w-44 object-contain object-start">
+                        <x-store.image :src="media_url(setting('site_logo'))" alt="{{ setting('company_name') ?: 'MASR Security' }}" class="h-10 max-w-44 object-contain object-start" width="160" height="160" sizes="96px" />
                     @else
                         <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600">
                             <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" /></svg>
@@ -48,6 +49,7 @@
                         ['route' => 'admin.orders.index', 'label' => __('admin.orders'), 'icon' => 'cart'],
                         ['route' => 'admin.payments.index', 'label' => __('admin.payments'), 'icon' => 'card'],
                         ['route' => 'admin.quotes.index', 'label' => __('admin.quotes'), 'icon' => 'doc'],
+                        ['route' => 'admin.clients.index', 'label' => __('catalog.clients'), 'icon' => 'tag'],
                         ['route' => 'admin.settings.edit', 'label' => __('admin.settings'), 'icon' => 'gear'],
                         ['route' => 'admin.audit-logs.index', 'label' => __('admin.audit_logs'), 'icon' => 'clock'],
                     ];

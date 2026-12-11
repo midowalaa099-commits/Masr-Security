@@ -1,3 +1,11 @@
+# Business decisions
+
+These are deliberate. Don't "fix" them without asking.
+
+- **Negative stock is intentional.** We source items from suppliers after the order is placed, so checkout never blocks on stock and `stock_quantity` may go below zero; a negative count is demand still to be procured. Don't add a floor at zero.
+- **Shipping is included in product prices.** Orders store `shipping_fee = 0.00` and `total = subtotal`; there is no shipping-fee setting.
+- **Paymob is not live yet.** Before enabling it, verify in the Paymob sandbox that the stored `paymob_order_id` matches the webhook's `obj.order.id` (see `docs/payment-flow.md`).
+
 <laravel-boost-guidelines>
 === foundation rules ===
 

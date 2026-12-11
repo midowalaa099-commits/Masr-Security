@@ -14,14 +14,16 @@
 
         <div class="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-2">
             <!-- Gallery -->
-            <div x-data="{ active: 0 }">
-                <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            @php($galleryImages = $product->images->map(fn ($image) => app(\App\Services\MediaVariants::class)->attributes($image->url, 960) + ['illustrative' => $image->isIllustrative()])->values())
+            <div x-data="{ active: 0, images: {{ Illuminate\Support\Js::from($galleryImages) }} }">
+                <div class="overflow-hidden rounded-md border border-slate-200 bg-white">
                     @if ($product->images->isNotEmpty())
-                        <img x-bind:src="[{{ $product->images->map(fn ($i) => "'".$i->url."'")->implode(',') }}][active]" alt="{{ $product->trans('name') }}"
-                            class="aspect-[4/3] w-full object-cover">
+                        <x-store.image :src="$product->images->first()->url" x-bind:src="images[active].src" x-bind:srcset="images[active].srcset" x-bind:width="images[active].width" x-bind:height="images[active].height" sizes="(min-width: 1024px) 50vw, 100vw" :alt="$product->trans('name')"
+                            :priority="true" class="aspect-[4/3] w-full object-contain" />
+                        <p x-cloak x-show="images[active].illustrative" class="px-4 py-2 text-sm text-slate-600">{{ __('store.illustrative_photo') }}</p>
                     @elseif ($product->firstImageUrl())
-                        <img src="{{ $product->firstImageUrl() }}" alt="{{ $product->trans('name') }}"
-                            class="aspect-[4/3] w-full object-contain">
+                        <x-store.image :src="$product->firstImageUrl()" :alt="$product->trans('name')"
+                            class="aspect-[4/3] w-full object-contain" />
                     @else
                         <div class="flex aspect-[4/3] w-full items-center justify-center bg-slate-100 text-slate-300">
                             <svg class="h-20 w-20" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
@@ -32,113 +34,90 @@
                 @if ($product->images->count() > 1)
                     <div class="mt-4 grid grid-cols-5 gap-3">
                         @foreach ($product->images as $index => $image)
-                            <img :src="'{{ $image->url }}'" @click="active = {{ $index }}" alt="{{ $product->trans('name') }}"
+                            <x-store.image :src="$image->url" width="160" height="120" sizes="20vw" @click="active = {{ $index }}" :alt="$product->trans('name')"
                                 :class="active === {{ $index }} ? 'border-brand-600' : 'border-transparent hover:border-slate-300'"
-                                class="cursor-pointer rounded-lg border-2 object-cover transition aspect-[4/3]">
+                                class="cursor-pointer rounded-lg border-2 object-cover transition aspect-[4/3]" />
                         @endforeach
                     </div>
                 @endif
             </div>
 
             <!-- Summary -->
-            <div>
-                <div class="flex items-center gap-2">
-                    @if ($product->category)
-                        <span class="text-xs font-bold uppercase tracking-wider text-brand-600">{{ $product->category->trans('name') }}</span>
-                    @endif
-                    @if ($product->isOnSale())
-                        <span class="inline-flex items-center rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold text-white">Sale</span>
-                    @endif
-                </div>
+            <div class="min-w-0">
+                <h1 class="text-2xl leading-tight font-semibold text-slate-900 sm:text-3xl [&:lang(ar)]:leading-snug">{{ $product->trans('name') }}</h1>
 
-                <h1 class="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">{{ $product->trans('name') }}</h1>
-
-                @if ($product->sku)
-                    <p class="mt-1 text-sm text-slate-400">{{ __('store.sku') }}: <span class="font-mono" dir="ltr">{{ $product->sku }}</span></p>
+                @php($nameplate = array_filter([
+                    __('store.brand') => $product->brand,
+                    __('store.model') => $product->model_number,
+                    __('store.sku') => $product->sku,
+                ]))
+                @if ($nameplate)
+                    {{-- Nameplate: the identifiers printed on the device itself, which installers search by. --}}
+                    <dl class="mt-4 inline-flex max-w-full flex-wrap rounded-md border border-slate-300 bg-white text-sm">
+                        @foreach ($nameplate as $label => $value)
+                            <div class="min-w-0 px-4 py-2.5 not-first:border-s not-first:border-slate-200">
+                                <dt class="text-xs text-slate-500">{{ $label }}</dt>
+                                <dd class="mt-0.5 font-medium break-all text-slate-900 tabular-nums" dir="ltr">{{ $value }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
                 @endif
 
-                <div class="mt-4 flex items-baseline gap-3">
-                    <span class="text-3xl font-extrabold text-brand-800">{{ money($product->displayPrice()) }}</span>
+                <div class="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span class="text-3xl font-semibold text-brand-800 tabular-nums">{{ money($product->displayPrice()) }}</span>
                     @if ($product->isOnSale())
-                        <span class="text-base text-slate-400 line-through">{{ money($product->originalPrice()) }}</span>
-                        <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">{{ __('store.savings') }} {{ money($product->originalPrice() - $product->displayPrice()) }}</span>
+                        <span class="text-base text-slate-400 tabular-nums line-through">{{ money($product->originalPrice()) }}</span>
+                        <span class="text-sm font-medium text-emerald-700">{{ __('store.savings') }} {{ money($product->originalPrice() - $product->displayPrice()) }}</span>
                     @endif
                 </div>
-
-                <p class="mt-3 text-sm font-semibold text-emerald-700">{{ __('store.free_shipping') }}</p>
+                <p class="mt-1 text-sm text-slate-500">{{ __('store.free_shipping') }}</p>
 
                 @if ($product->trans('description'))
-                    <p class="mt-5 leading-relaxed whitespace-pre-line text-slate-600">{{ $product->trans('description') }}</p>
+                    <p class="mt-6 max-w-[65ch] leading-relaxed whitespace-pre-line text-slate-700">{{ $product->trans('description') }}</p>
                 @endif
 
-                @if ($product->isAvailable())
-                    <form method="POST" action="{{ route('cart.add') }}" x-data="{ qty: 1 }" class="mt-7">
-                        @csrf
-                        <input type="hidden" name="type" value="product">
-                        <input type="hidden" name="cartable" value="{{ $product->id }}">
+                <form method="POST" action="{{ route('cart.add') }}" x-data="{ qty: 1 }" class="mt-8">
+                    @csrf
+                    <input type="hidden" name="type" value="product">
+                    <input type="hidden" name="cartable" value="{{ $product->id }}">
 
-                        <div class="flex flex-wrap items-center gap-4">
-                            <div class="inline-flex items-center rounded-xl border border-slate-300 bg-white">
-                                <button type="button" @click="qty = Math.max(1, qty - 1)" class="px-3 py-2.5 text-slate-500 hover:text-slate-900">−</button>
-                                <input type="number" x-model.number="qty" name="quantity" min="1"
-                                    class="w-16 border-x border-slate-200 py-2 text-center text-sm font-semibold text-slate-900">
-                                <button type="button" @click="qty++" class="px-3 py-2.5 text-slate-500 hover:text-slate-900">+</button>
-                            </div>
-
-                            <button type="submit" class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand-700 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-brand-900/20 transition hover:bg-brand-800 sm:flex-none">
-                                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z" /></svg>
-                                {{ __('store.add_to_cart') }}
-                            </button>
+                    <div class="flex flex-wrap items-stretch gap-3">
+                        <div class="inline-flex items-center rounded-lg border border-slate-300 bg-white">
+                            <button type="button" @click="qty = Math.max(1, qty - 1)" class="min-h-12 px-3.5 text-slate-500 hover:text-slate-900" aria-label="{{ __('store.decrease_quantity') }}">−</button>
+                            <input type="number" x-model.number="qty" name="quantity" min="1" aria-label="{{ __('store.quantity') }}"
+                                class="w-14 rounded-none border-0 border-x border-slate-200 py-2 text-center text-sm font-medium text-slate-900 tabular-nums">
+                            <button type="button" @click="qty++" class="min-h-12 px-3.5 text-slate-500 hover:text-slate-900" aria-label="{{ __('store.increase_quantity') }}">+</button>
                         </div>
-                    </form>
-                @else
-                    <div class="mt-7 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
-                        <a href="{{ route('contact') }}" class="font-semibold text-brand-700 hover:text-brand-800">{{ __('store.contact') }}</a>
-                    </div>
-                @endif
 
-                <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    <div class="rounded-xl border border-slate-200 bg-white p-3 text-center">
-                        <svg class="mx-auto h-6 w-6 text-brand-600" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" /></svg>
-                        <p class="mt-2 text-xs font-semibold text-slate-700">Original products</p>
+                        <button type="submit" class="inline-flex min-h-12 flex-1 items-center justify-center rounded-lg bg-brand-700 px-8 text-sm font-semibold text-white transition-colors hover:bg-brand-800 sm:flex-none">
+                            {{ __('store.add_to_cart') }}
+                        </button>
                     </div>
-                    @if ($product->warranty_months)
-                    <div class="rounded-xl border border-slate-200 bg-white p-3 text-center">
-                        <svg class="mx-auto h-6 w-6 text-brand-600" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                        <p class="mt-2 text-xs font-semibold text-slate-700">{{ $product->warranty_months }} months warranty</p>
-                    </div>
-                    @endif
-                    <div class="rounded-xl border border-slate-200 bg-white p-3 text-center">
-                        <svg class="mx-auto h-6 w-6 text-brand-600" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" /></svg>
-                        <p class="mt-2 text-xs font-semibold text-slate-700">Delivery</p>
-                    </div>
-                </div>
+                </form>
+
+                <x-store.trust-facts class="mt-8" />
             </div>
         </div>
 
         <!-- Specifications -->
         @if ($product->specs->isNotEmpty())
-            <section class="mt-14">
-                <h2 class="text-xl font-bold text-slate-900">{{ __('store.specifications') }}</h2>
-                <div class="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                    <table class="w-full text-sm">
-                        <tbody>
-                            @foreach ($product->specs as $spec)
-                                <tr class="{{ $loop->even ? 'bg-slate-50' : '' }}">
-                                    <th class="w-1/3 px-5 py-3 text-start font-semibold text-slate-700">{{ $spec->spec_key }}</th>
-                                    <td class="px-5 py-3 text-slate-600">{{ $spec->value }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+            <section class="mt-16">
+                <h2 class="text-xl font-semibold text-slate-900">{{ __('store.specifications') }}</h2>
+                <dl class="mt-4 grid gap-x-10 border-t border-slate-200 text-sm md:grid-cols-2">
+                    @foreach ($product->specs as $spec)
+                        <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 border-b border-slate-200 py-3">
+                            <dt class="text-slate-500">{{ $spec->spec_key }}</dt>
+                            <dd class="font-medium break-words text-slate-900">{{ $spec->value() }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
             </section>
         @endif
 
         <!-- Related -->
         @if ($related->isNotEmpty())
-            <section class="mt-14">
-                <h2 class="text-xl font-bold text-slate-900">{{ __('store.related_products') }}</h2>
+            <section class="mt-16">
+                <h2 class="text-xl font-semibold text-slate-900">{{ __('store.related_products') }}</h2>
                 <div class="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                     @foreach ($related as $relatedProduct)
                         <x-store.product-card :product="$relatedProduct" />
@@ -148,4 +127,5 @@
         @endif
     </div>
 
+    <x-store.company-support />
 </x-store.layout>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Brick\Math\BigDecimal;
 use Database\Factories\PackageItemFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +24,11 @@ class PackageItem extends Model
         return [
             'quantity' => 'integer',
         ];
+    }
+
+    public function lineTotal(): string
+    {
+        return (string) BigDecimal::of($this->product?->displayPrice() ?? '0')->multipliedBy($this->quantity)->toScale(2);
     }
 
     public function package(): BelongsTo

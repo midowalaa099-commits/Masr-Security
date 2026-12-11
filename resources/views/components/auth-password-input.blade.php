@@ -27,9 +27,9 @@
         <button
             type="button"
             x-on:click="showPassword = !showPassword"
-            x-bind:aria-label='showPassword ? @js(__('auth_pages.hide_password')) : @js(__('auth_pages.show_password'))'
+            x-bind:aria-label="showPassword ? @js(__('auth_pages.hide_password')) : @js(__('auth_pages.show_password'))"
             x-bind:aria-pressed="showPassword.toString()"
-            class="absolute inset-y-0 end-1.5 my-1.5 inline-flex w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+            class="absolute inset-y-0 end-0 inline-flex w-11 items-center justify-center rounded-xl text-slate-500 transition hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
         >
             <svg x-show="!showPassword" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />

@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
+ * @property array<int, int>|null $inventory_snapshot
+ * @property string $unit_price
  * @property string $line_total
  */
 class OrderItem extends Model

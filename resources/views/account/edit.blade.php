@@ -1,10 +1,10 @@
 <x-store.layout>
     <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div class="flex flex-col gap-6 lg:flex-row">
+        <div class="account-shell">
             @include('account.partials.nav')
 
-            <div class="min-w-0 flex-1">
-                <h1 class="text-2xl font-bold text-slate-900">{{ __('auth_pages.account_details') }}</h1>
+            <div class="account-content min-w-0">
+                <h1 class="text-3xl font-extrabold tracking-tight text-navy-950 sm:text-4xl">{{ __('auth_pages.account_details') }}</h1>
                 <p class="mt-1 text-sm text-slate-500">{{ __('auth_pages.account_details_intro') }}</p>
 
                 <form method="POST" action="{{ route('account.update') }}" class="mt-6 max-w-2xl space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -38,7 +38,7 @@
 
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <x-primary-button>{{ __('auth_pages.save') }}</x-primary-button>
-                        <a href="{{ route('account.password') }}" class="text-sm font-semibold text-brand-700 hover:text-brand-800">{{ __('store.change_password') }} →</a>
+                        <a href="{{ route('account.password') }}" class="text-sm font-semibold text-brand-700 hover:text-brand-800">{{ __('store.change_password') }} <span class="inline-block rtl:rotate-180" aria-hidden="true">→</span></a>
                     </div>
                 </form>
             </div>

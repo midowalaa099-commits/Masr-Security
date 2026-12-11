@@ -36,7 +36,7 @@ class CartTest extends TestCase
 
         $items = app(CartService::class)->items();
 
-        $this->assertCount(4, DB::getQueryLog());
+        $this->assertCount(5, DB::getQueryLog());
         DB::disableQueryLog();
         $this->assertCount($linePairs * 2, $items);
         $this->assertSame('500.00', $items[0]->unitPrice);

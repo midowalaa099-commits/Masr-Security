@@ -6,8 +6,6 @@ use App\Enums\ProductStatus;
 use App\Models\Category;
 use App\Models\Product;
 use App\Services\CatalogCategories;
-use DOMDocument;
-use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -58,24 +56,16 @@ class ShopCatalogTest extends TestCase
         $this->get(route('shop', ['section' => 'hilook']))->assertViewHas('categories', fn ($categories) => $categories->modelKeys() === [$new->id]);
     }
 
-    public function test_categories_render_once_and_selected_ancestors_are_expanded(): void
+    public function test_category_rows_show_the_selected_parent_and_children(): void
     {
         $parent = Category::factory()->create();
         $child = Category::factory()->childOf($parent)->create();
-        $grandchild = Category::factory()->childOf($child)->create();
         $inactive = Category::factory()->inactive()->childOf($parent)->create();
-
-        $response = $this->get(route('shop', ['category' => $grandchild->id]));
-
-        $response->assertOk();
-        $document = new DOMDocument;
-        @$document->loadHTML($response->getContent());
-        $xpath = new DOMXPath($document);
-        foreach ([$parent, $child, $grandchild] as $category) {
-            $this->assertSame(1, $xpath->query('//input[@type="radio" and @name="category" and @value="'.$category->id.'"]')->length);
-        }
-        $this->assertSame(0, $xpath->query('//input[@type="radio" and @name="category" and @value="'.$inactive->id.'"]')->length);
-        $this->assertSame(2, $xpath->query('//details[@open]/summary')->length);
+        $response = $this->get(route('shop', ['category' => $child->id]));
+        $response->assertOk()->assertSee('data-chip-row="categories"', false)->assertSee('data-chip-row="children"', false);
+        $this->assertSame($parent->id, $response->viewData('rootCategory')->id);
+        $this->assertSame($child->id, $response->viewData('selectedCategory')->id);
+        $response->assertDontSee($inactive->name_en);
     }
 
     public function test_parent_filter_includes_descendants_at_every_depth(): void
@@ -90,7 +80,7 @@ class ShopCatalogTest extends TestCase
         $response = $this->get(route('shop', ['category' => $parent->id]));
 
         $response->assertOk();
-        $this->assertSame([$direct->id, $nested->id], $response->viewData('products')->getCollection()->sortBy('id')->modelKeys());
+        $this->assertSame([$direct->id, $nested->id], $response->viewData('products')->getCollection()->sortBy('id')->values()->modelKeys());
     }
 
     /** @return array<string, array{string, string}> */
@@ -118,27 +108,28 @@ class ShopCatalogTest extends TestCase
         $this->assertSame($brand, $product->fresh()->brand);
     }
 
-    public function test_audio_section_includes_audio_descendants_regardless_of_brand(): void
+    public function test_removed_audio_section_falls_back_to_all_products(): void
     {
         $audio = Category::factory()->create(['slug' => 'audio-systems']);
         $speakers = Category::factory()->childOf($audio)->create();
         $product = Product::factory()->for($speakers)->create(['brand' => 'Other']);
-        Product::factory()->create(['brand' => 'Hikvision']);
+        $camera = Product::factory()->create(['brand' => 'Hikvision']);
 
         $response = $this->get(route('shop', ['section' => 'audio-systems']));
 
-        $response->assertOk();
-        $this->assertSame([$product->id], $response->viewData('products')->modelKeys());
+        $response->assertOk()->assertViewHas('section', 'all');
+        $this->assertSame([$product->id, $camera->id], $response->viewData('products')->getCollection()->sortBy('id')->values()->modelKeys());
     }
 
     public function test_empty_sections_remain_available_in_both_locales(): void
     {
         $this->get(route('shop', ['section' => 'audio-systems']))
-            ->assertSeeInOrder(['All Products', 'Hikvision', 'HiLook', 'EZVIZ', 'Audio Systems'])
+            ->assertSeeInOrder(['All Products', 'Hikvision', 'HiLook', 'EZVIZ'])
+            ->assertDontSee('Audio Systems')
             ->assertSee(__('store.no_products'));
 
         $this->withSession(['locale' => 'ar'])->get(route('shop'))
-            ->assertSee('جميع المنتجات')->assertSee('الأنظمة الصوتية');
+            ->assertSee('جميع المنتجات')->assertDontSee('الأنظمة الصوتية');
     }
 
     /** @return array<string, array{mixed}> */

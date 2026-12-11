@@ -17,6 +17,8 @@ interface Purchasable
      */
     public function cartTypeKey(): string;
 
+    public function purchasableId(): int;
+
     public function purchasableName(): string;
 
     /**
@@ -33,6 +35,9 @@ interface Purchasable
      * Always an exact two-decimal monetary string (e.g. "3000.00").
      */
     public function originalPrice(): string;
+
+    /** Visible in the catalogue, but requires a customer quote instead of checkout. */
+    public function requiresQuote(): bool;
 
     /**
      * Whether the item can currently be added to the cart

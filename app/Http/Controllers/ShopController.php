@@ -3,35 +3,50 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\ProductBrand;
 use App\Services\CatalogCategories;
+use App\Services\CatalogMetadata;
 use App\Support\CatalogSection;
 use App\Support\SearchPattern;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
-use Illuminate\View\View;
+use Illuminate\Validation\Rule;
 
 class ShopController extends Controller
 {
-    public function index(Request $request, CatalogCategories $catalogCategories): View
+    public function index(Request $request, CatalogCategories $catalogCategories): Response|JsonResponse
     {
+        $request->validate([
+            'q' => ['nullable', 'string', 'max:255'],
+            'category' => ['nullable', 'integer'], 'min_price' => ['nullable', 'numeric', 'min:0'],
+            'max_price' => ['nullable', 'numeric', 'min:0'], 'sort' => ['nullable', Rule::in(['newest', 'price_asc', 'price_desc', 'name'])],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
         $allCategories = $catalogCategories->active();
         $categoryGroups = $allCategories->groupBy('parent_id');
         $categories = $categoryGroups->get('', collect());
-        $section = CatalogSection::normalize($request->query('section'));
-        $sections = CatalogSection::options();
-        $audioCategoryIds = [];
-        foreach ($allCategories->where('slug', 'audio-systems') as $audioCategory) {
-            $audioCategoryIds = array_merge($audioCategoryIds, $this->collectCategoryIds($audioCategory->id, $categoryGroups));
-        }
+        $brands = app(CatalogMetadata::class)->brands();
+        $sections = CatalogSection::options($brands);
+        $section = CatalogSection::normalize($request->query('section'), $sections);
+        $selectedBrand = $brands->first(fn (ProductBrand $brand): bool => CatalogSection::key($brand) === $section);
 
         $query = Product::query()
-            ->with(['images', 'category'])
-            ->active();
+            ->select(['id', 'category_id', 'sku', 'slug', 'name_en', 'name_ar', 'price', 'sale_price', 'status'])
+            ->with(['images' => fn ($query) => $query->limit(1), 'category'])
+            ->visibleToShoppers();
 
-        CatalogSection::apply($query, $section, $audioCategoryIds);
+        CatalogSection::apply($query, $selectedBrand);
 
         if ($section !== 'all') {
-            $relevantIds = (clone $query)->reorder()->distinct()->pluck('category_id')->filter()->all();
+            $relevantIds = (clone $query)->select('category_id')->reorder()->distinct()->pluck('category_id')->filter()->all();
+            $assignedIds = $selectedBrand->categories()->pluck('categories.id');
+            foreach ($assignedIds as $assignedId) {
+                if ($allCategories->contains('id', $assignedId)) {
+                    $relevantIds = array_merge($relevantIds, $this->collectCategoryIds((int) $assignedId, $categoryGroups));
+                }
+            }
             foreach ($relevantIds as $id) {
                 $ancestor = $allCategories->firstWhere('id', $id);
                 $visited = [];
@@ -100,7 +115,17 @@ class ShopController extends Controller
             $selectedCategory = $allCategories->firstWhere('id', $selectedCategory->parent_id);
         }
 
-        return view('store.shop', compact('products', 'categories', 'categoryGroups', 'expandedCategoryIds', 'section', 'sections'));
+        $selectedCategory = $allCategories->firstWhere('id', (int) $request->query('category'));
+        $rootCategory = $expandedCategoryIds !== [] ? $allCategories->firstWhere('id', end($expandedCategoryIds)) : null;
+        $data = compact('products', 'categories', 'categoryGroups', 'expandedCategoryIds', 'selectedCategory', 'rootCategory', 'section', 'sections');
+        if ($request->expectsJson()) {
+            return response()->json([
+                'controls' => view('store.shop-controls', $data)->render(),
+                'results' => view('store.shop-results', $data)->render(),
+            ])->header('Cache-Control', 'private, no-store')->header('Vary', 'Accept');
+        }
+
+        return response()->view('store.shop', $data)->header('Vary', 'Accept');
     }
 
     /** @return list<int> */

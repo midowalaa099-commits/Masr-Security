@@ -10,13 +10,17 @@ panel for MASR Security, an Egyptian Hikvision value-added distributor. Built on
 **Paymob** for payments.
 
 - Server-side cart (session for guests, database for logged-in customers)
-- Server-recomputed checkout totals with transactional, row-locked inventory
-- Packages (kits) priced off their component stock with per-kit discounts
+- Server-recomputed checkout totals with transactional, row-locked inventory.
+  Stock is internal and may go negative (items are sourced from suppliers after
+  the order); it never blocks ordering
+- Prices include delivery — checkout adds no shipping fee
+- Packages (kits) priced off their component prices with per-kit discounts
 - Customer quote-request form and admin quote queue
 - Admin: categories, products (images + specs), packages, orders, payments,
   quotes, settings, audit logs
 - Paymob Intention API with HMAC-SHA512 callbacks and a fully local **sandbox**
-  so the flow runs before real keys are configured
+  so the flow runs before real keys are configured (**Paymob is not live yet**
+  — see [Paymob configuration](#paymob-configuration))
 
 > **Docs:** [Architecture](./docs/architecture.md) ·
 > [Payment flow](./docs/payment-flow.md)
@@ -86,7 +90,7 @@ php artisan migrate:fresh    # drop + recreate
 
 The `settings` screen is stored in a `settings` table managed by
 `SettingsService` — run `SettingsSeeder` (or `php artisan db:seed`) once so the
-storefront has company info and a shipping fee.
+storefront has company info and hero content.
 
 ## Seeding
 
@@ -97,7 +101,7 @@ php artisan migrate:fresh --seed        # clean DB + seed everything
 
 | Seeder | What it creates |
 | --- | --- |
-| `SettingsSeeder` | Site settings: company name/phone/email/address, `shipping_fee=60`, WhatsApp, socials, map embed, en/ar hero copy |
+| `SettingsSeeder` | Site settings: company name/phone/email/address, WhatsApp, socials, map embed, en/ar hero copy, logo/hero images |
 | `AdminSeeder` | The admin user from `ADMIN_*` env vars (default `admin@masr-security.com` / `password` — **change before any real use**) |
 | `CategorySeeder` | 6 top-level categories (CCTV Cameras, NVR/DVR, Access Control, Interactive Displays, Networking, Storage) + camera type children |
 | `ProductSeeder` | 14 demo Hikvision products (skus like `HIK-BUL-4MP`), including component/simple types, featured, on-sale and out-of-stock cases |
@@ -158,10 +162,18 @@ seeder in any shared/production environment.
 Admin capabilities: dashboard with KPIs (sales, orders, low stock, top
 sellers), categories CRUD, products CRUD with image upload/reorder and spec
 rows, packages CRUD with an AJAX line-total calculator, order status updates
-(setting `cancelled` restores stock automatically), payment ledger, quote queue,
-site settings, and the audit log.
+(setting `cancelled` before shipping restores stock automatically), payment
+ledger, quote queue, site settings, and the audit log.
 
 ## Paymob configuration
+
+> **Status: not live yet.** No real Paymob account is enabled; checkout runs
+> through the local sandbox. **Before enabling real keys, verify
+> `paymob_order_id` matching in Paymob's sandbox**: place a test payment and
+> confirm the webhook's `obj.order.id` equals the `paymob_order_id` stored on
+> the payment. Callbacks are matched only by Paymob transaction/order id (never
+> by the merchant order number), so a mismatch leaves every payment pending.
+> Also confirm Paymob redelivers when the webhook answers `503`.
 
 The app runs in **sandbox mode out of the box**: when `PAYMOB_SECRET_KEY` /
 `PAYMOB_PUBLIC_KEY` are empty (or `PAYMOB_SANDBOX_MODE=true`), checkout redirects
@@ -170,7 +182,7 @@ to a local `/payments/sandbox/{payment}` page where you choose
 the chosen outcome through the exact same state-transition code as real
 callbacks, so you can exercise the entire order lifecycle without credentials.
 
-To go live:
+To go live (only after the sandbox verification above):
 
 ```
 PAYMOB_API_URL=https://accept.paymob.com

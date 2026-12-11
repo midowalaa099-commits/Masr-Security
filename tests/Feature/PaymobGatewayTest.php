@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Contracts\PaymentGatewayInterface;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Exceptions\InvalidPaymentSignatureException;
@@ -12,6 +13,7 @@ use App\Services\Payments\PaymobGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use RuntimeException;
 use Tests\TestCase;
 
 class PaymobGatewayTest extends TestCase
@@ -94,6 +96,58 @@ class PaymobGatewayTest extends TestCase
 
         $this->assertSame(PaymentStatus::Success, $result->status);
         $this->assertSame('12345678', $result->providerTransactionId);
+    }
+
+    public function test_pending_webhook_can_be_followed_by_a_successful_payment(): void
+    {
+        config(['paymob.hmac_secret' => 'test-secret']);
+        $payment = Payment::factory()->create([
+            'paymob_transaction_id' => '12345678', 'amount' => '100.00', 'status' => PaymentStatus::Pending,
+        ]);
+        $payload = ['amount_cents' => 10000, 'id' => 12345678, 'success' => false, 'pending' => true];
+
+        $this->postJson(route('payments.webhook', ['hmac' => $this->hmacFor($payload)]), ['obj' => $payload])
+            ->assertOk();
+
+        $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status);
+
+        $payload['pending'] = false;
+        $payload['success'] = true;
+        $this->postJson(route('payments.webhook', ['hmac' => $this->hmacFor($payload)]), ['obj' => $payload])
+            ->assertOk();
+
+        $this->assertSame(PaymentStatus::Success, $payment->fresh()->status);
+        $this->assertNotNull($payment->fresh()->paid_at);
+    }
+
+    public function test_unsigned_merchant_order_reference_cannot_redirect_a_signed_payment_to_another_order(): void
+    {
+        config(['paymob.hmac_secret' => 'test-secret']);
+        $payment = Payment::factory()->create([
+            'paymob_order_id' => '111', 'amount' => '100.00', 'status' => PaymentStatus::Pending,
+        ]);
+        $payload = [
+            'amount_cents' => 10000, 'id' => 999, 'success' => true, 'pending' => false,
+            'order' => ['id' => 222, 'merchant_order_id' => $payment->order->order_number],
+        ];
+
+        $this->postJson(route('payments.webhook', ['hmac' => $this->hmacFor($payload)]), ['obj' => $payload])
+            ->assertOk();
+
+        $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status);
+        $this->assertNull($payment->fresh()->paid_at);
+    }
+
+    public function test_webhook_returns_503_when_processing_fails_so_delivery_can_be_retried(): void
+    {
+        $payment = Payment::factory()->create(['status' => PaymentStatus::Pending]);
+        $this->mock(PaymentGatewayInterface::class)->shouldReceive('resolveWebhook')
+            ->once()->andThrow(new RuntimeException('Temporary payment processing failure.'));
+
+        $this->postJson(route('payments.webhook'), ['obj' => ['id' => '12345678']])
+            ->assertServiceUnavailable()->assertJsonPath('received', false);
+
+        $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status);
     }
 
     public function test_sandbox_mode_supports_every_payment_method(): void

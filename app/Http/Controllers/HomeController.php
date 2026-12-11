@@ -2,44 +2,42 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Category;
 use App\Models\Package;
 use App\Models\Product;
+use App\Services\CatalogCategories;
+use App\Services\CatalogMetadata;
+use App\Services\CompanyClients;
 
 class HomeController extends Controller
 {
     public function index()
     {
         $featuredProducts = Product::query()
-            ->active()
+            ->visibleToShoppers()
             ->where('featured', true)
-            ->with(['images', 'category'])
+            ->with(['images' => fn ($query) => $query->limit(1), 'category'])
             ->latest()
             ->limit(8)
             ->get();
 
         $featuredPackages = Package::query()
-            ->active()
+            ->visibleToShoppers()
             ->where('featured', true)
-            ->with('items.product.images')
+            ->with(['items.product.images' => fn ($query) => $query->limit(1)])
             ->latest()
             ->limit(3)
             ->get();
 
-        $categories = Category::query()
-            ->whereNull('parent_id')
-            ->where('is_active', true)
-            ->with(['children' => fn ($q) => $q->where('is_active', true)])
-            ->withCount(['products' => fn ($q) => $q->active()])
-            ->orderBy('sort_order')
-            ->get();
+        $categories = app(CatalogMetadata::class)->homeCategories();
 
-        $displayCategory = Category::query()->where('slug', 'interactive-displays')->first();
+        $displayCategory = app(CatalogCategories::class)->active()->firstWhere('slug', 'interactive-displays');
 
         $displays = $displayCategory
-            ? Product::query()->active()->where('category_id', $displayCategory->id)->with(['images', 'category'])->latest()->limit(4)->get()
+            ? Product::query()->visibleToShoppers()->where('category_id', $displayCategory->id)->with(['images' => fn ($query) => $query->limit(1), 'category'])->latest()->limit(4)->get()
             : collect();
 
-        return view('store.home', compact('featuredProducts', 'featuredPackages', 'categories', 'displays'));
+        $clients = app(CompanyClients::class)->visible(homepage: true);
+
+        return view('store.home', compact('featuredProducts', 'featuredPackages', 'categories', 'displays', 'clients'));
     }
 }

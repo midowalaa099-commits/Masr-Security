@@ -10,10 +10,6 @@ enum QuoteStatus: string
 
     public function label(): string
     {
-        return match ($this) {
-            self::New => 'New',
-            self::Contacted => 'Contacted',
-            self::Closed => 'Closed',
-        };
+        return __('admin.quote_status_'.$this->value);
     }
 }

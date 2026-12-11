@@ -25,6 +25,8 @@ class StoreCategoryRequest extends FormRequest
             'parent_id' => ['nullable', 'exists:categories,id'],
             'is_active' => ['boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
+            'brand_ids' => ['sometimes', 'nullable', 'array', 'max:100', Rule::exists('product_brands', 'id')],
+            'brand_ids.*' => ['integer', 'distinct'],
         ];
     }
 }

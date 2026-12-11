@@ -3,7 +3,7 @@
     <section class="bg-navy-950">
         <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
             <h1 class="text-3xl font-extrabold text-white">{{ __('store.quote') }}</h1>
-            <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">{{ __('store.quote_message') }}</p>
+            <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">{{ __('company.quote_intro') }}</p>
         </div>
     </section>
 
@@ -37,7 +37,7 @@
                     <x-input-label for="message" :value="__('store.quote_message')" />
                     <textarea id="message" name="message" rows="6"
                         class="mt-1 block w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500"
-                        placeholder="{{ __('store.quote_message') }}">{{ old('message') }}</textarea>
+                        placeholder="{{ __('store.quote_message') }}">{{ old('message', $quoteMessage) }}</textarea>
                     <x-input-error :messages="$errors->get('message')" class="mt-2" />
                 </div>
 
@@ -51,4 +51,8 @@
         </div>
     </div>
 
+    <div class="mx-auto max-w-2xl px-4 pb-10 text-center text-sm text-slate-600">
+        <p>{{ __('company.short_intro') }}</p>
+        <a href="{{ route('about') }}#services" class="mt-3 inline-block font-semibold text-brand-700">{{ __('company.explore_services') }}</a>
+    </div>
 </x-store.layout>

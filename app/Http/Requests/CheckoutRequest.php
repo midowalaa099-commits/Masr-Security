@@ -24,7 +24,7 @@ class CheckoutRequest extends FormRequest
             'email' => ['nullable', 'email', 'max:255'],
             'governorate' => ['nullable', 'string', 'max:120'],
             'city' => ['nullable', 'string', 'max:120'],
-            'address_line' => ['nullable', 'string', 'max:500'],
+            'address_line' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'payment_method' => ['required', Rule::enum(PaymentMethod::class)],
         ];

@@ -32,15 +32,19 @@
                     <option value="{{ $category->id }}" @selected((string) request('category') === (string) $category->id)>{{ $category->name_en }}</option>
                 @endforeach
             </select>
+            <select name="brand" class="min-h-11 rounded-xl border-slate-200 px-3 text-sm"><option value="">— {{ __('admin.brands') }} —</option>@foreach($brands as $brand)<option value="{{ $brand->name }}" @selected(request('brand') === $brand->name)>{{ $brand->name }}</option>@endforeach</select>
+            <select name="pricing" class="min-h-11 rounded-xl border-slate-200 px-3 text-sm"><option value="">— {{ __('admin.price') }} —</option><option value="priced" @selected(request('pricing') === 'priced')>{{ __('catalog.priced') }}</option><option value="unpriced" @selected(request('pricing') === 'unpriced')>{{ __('catalog.unpriced') }}</option></select>
             <button type="submit" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800">{{ __('admin.search') }}</button>
         </form>
     </div>
+
+    <x-admin.catalog-selection entity="products" :records="$products" :categories="$categories" :brands="$brands" />
 
     <div class="ui-panel overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead>
-                    <tr class="border-b border-slate-100 bg-slate-50 text-start text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <tr class="border-b border-slate-100 bg-slate-50 text-start text-sm font-bold text-slate-400"><th class="p-3">{{ __('catalog.select') }}</th>
                         <th class="px-5 py-3"></th>
                         <th class="px-5 py-3 text-start">{{ __('admin.products') }}</th>
                         <th class="px-5 py-3 text-start">{{ __('admin.categories') }}</th>
@@ -53,10 +57,10 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($products as $product)
-                        <tr class="hover:bg-slate-50">
+                        <tr class="hover:bg-slate-50"><td class="p-3"><input form="catalog-bulk-form" type="checkbox" name="ids[]" value="{{ $product->id }}" :name="null" data-catalog-id="{{ $product->id }}" aria-label="{{ __('catalog.select') }} {{ $product->trans('name') }}"></td>
                             <td class="px-5 py-3">
                                 @if ($product->images->isNotEmpty())
-                                    <img src="{{ $product->images->first()->url }}" alt="" class="h-12 w-12 rounded-lg border border-slate-200 object-cover">
+                                    <x-store.image :src="$product->images->first()->url" alt="" class="h-12 w-12 rounded-lg border border-slate-200 object-cover" width="160" height="160" sizes="96px" />
                                 @else
                                     <span class="flex h-12 w-12 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-300">
                                         <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z" /></svg>
