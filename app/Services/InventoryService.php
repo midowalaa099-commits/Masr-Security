@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Contracts\Purchasable;
+use App\Enums\OrderStatus;
 use App\Exceptions\InsufficientStockException;
 use App\Models\Order;
 use App\Models\Package;
@@ -83,6 +84,36 @@ class InventoryService
         foreach ($this->orderComponents($order) as $productId => $quantity) {
             Product::query()->whereKey($productId)->whereNotNull('stock_quantity')->increment('stock_quantity', $quantity);
         }
+    }
+
+    /**
+     * Units of each product owed to orders that have not shipped yet.
+     *
+     * @param  list<int>  $productIds
+     * @return array<int, int> product_id => quantity
+     */
+    public function reservedForOpenOrders(array $productIds): array
+    {
+        if ($productIds === []) {
+            return [];
+        }
+        $wanted = array_fill_keys($productIds, true);
+        $openStatuses = collect(OrderStatus::cases())
+            ->filter(fn (OrderStatus $status): bool => $status->isBeforeFulfillment())
+            ->map(fn (OrderStatus $status): string => $status->value)->values()->all();
+        $reserved = [];
+        Order::query()->whereIn('status', $openStatuses)->with('items')
+            ->chunkById(200, function ($orders) use ($wanted, &$reserved): void {
+                foreach ($orders as $order) {
+                    foreach ($this->orderComponents($order) as $productId => $quantity) {
+                        if (isset($wanted[$productId])) {
+                            $reserved[$productId] = ($reserved[$productId] ?? 0) + $quantity;
+                        }
+                    }
+                }
+            });
+
+        return $reserved;
     }
 
     /** @return array<int, int> */

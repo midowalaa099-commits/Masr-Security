@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Contracts\Purchasable;
+use App\Enums\ProductSource;
 use App\Enums\ProductStatus;
 use App\Enums\ProductType;
 use Database\Factories\ProductFactory;
@@ -27,6 +28,11 @@ class Product extends Model implements Purchasable
         'HIK-DOM-4MP' => 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/HIK-VISION_security_camera.JPG/960px-HIK-VISION_security_camera.JPG',
     ];
 
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'source' => 'manual',
+    ];
+
     protected $fillable = [
         'category_id',
         'sku',
@@ -43,6 +49,7 @@ class Product extends Model implements Purchasable
         'low_stock_threshold',
         'status',
         'type',
+        'source',
         'featured',
     ];
 
@@ -54,6 +61,7 @@ class Product extends Model implements Purchasable
             'featured' => 'boolean',
             'status' => ProductStatus::class,
             'type' => ProductType::class,
+            'source' => ProductSource::class,
         ];
     }
 
