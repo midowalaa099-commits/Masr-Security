@@ -220,4 +220,8 @@ return [
     'builder_prefer_package' => 'Prefer a ready-made kit?',
     'builder_ask_quote' => 'Request a quote',
     'builder_cta_desc' => 'Pick a camera count and get a matching recorder, hard drive, switch and cables.',
+    'spec_resolution' => 'Resolution',
+    'spec_lens' => 'Lens',
+    'megapixels' => ':count MP',
+    'any' => 'Any',
 ];

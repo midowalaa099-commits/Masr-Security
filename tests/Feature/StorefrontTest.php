@@ -151,6 +151,33 @@ class StorefrontTest extends TestCase
             ->assertDontSee('WarehouseModelChipX');
     }
 
+    public function test_shop_spec_filters_normalise_resolution_and_narrow_results(): void
+    {
+        $category = Category::factory()->create();
+        $specs = [
+            'Rated4MP Cam' => [['Rated resolution', '4 MP'], ['Lens', '2.8 mm']],
+            'Pixels4MP Cam' => [['Maximum resolution', '2560 × 1440'], ['Lens', '4 mm']],
+            'Star2MP Cam' => [['Resolution', '1920*1080'], ['Lens', '2.8 mm']],
+        ];
+        foreach ($specs as $name => $rows) {
+            Product::factory()->create(['name_en' => $name, 'category_id' => $category->id])->specs()->createMany(
+                collect($rows)->map(fn (array $row): array => ['spec_key' => $row[0], 'spec_value_en' => $row[1], 'spec_value_ar' => $row[1]])->all(),
+            );
+        }
+
+        $this->get(route('shop'))->assertOk()->assertDontSee('name="spec[resolution]"', false);
+        $this->get(route('shop', ['category' => $category->id]))->assertOk()
+            ->assertSee('name="spec[resolution]"', false)->assertSee('<option value="4" >4 MP</option>', false)->assertSee('2 MP')->assertSee('2.8 mm');
+
+        $this->get(route('shop', ['spec' => ['resolution' => '4']]))
+            ->assertOk()->assertSee('Rated4MP Cam')->assertSee('Pixels4MP Cam')->assertDontSee('Star2MP Cam');
+
+        $this->get(route('shop', ['spec' => ['resolution' => '4', 'lens' => '2.8 mm']]))
+            ->assertOk()->assertSee('Rated4MP Cam')->assertDontSee('Pixels4MP Cam')->assertDontSee('Star2MP Cam');
+
+        $this->get(route('shop', ['spec' => ['colour' => 'red']]))->assertSessionHasErrors('spec');
+    }
+
     public function test_home_category_tile_without_an_image_uses_a_photo_from_its_subcategory_products(): void
     {
         $parent = Category::factory()->create(['image' => null, 'sort_order' => 1]);

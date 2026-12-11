@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\ProductBrand;
 use App\Services\CatalogCategories;
 use App\Services\CatalogMetadata;
+use App\Services\SpecFacets;
 use App\Support\CatalogSection;
 use App\Support\SearchPattern;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +24,7 @@ class ShopController extends Controller
             'category' => ['nullable', 'integer'], 'min_price' => ['nullable', 'numeric', 'min:0'],
             'max_price' => ['nullable', 'numeric', 'min:0'], 'sort' => ['nullable', Rule::in(['newest', 'price_asc', 'price_desc', 'name'])],
             'page' => ['nullable', 'integer', 'min:1'],
+            'spec' => ['nullable', 'array:'.implode(',', SpecFacets::FACETS)], 'spec.*' => ['nullable', 'string', 'max:100'],
         ]);
         $allCategories = $catalogCategories->active();
         $categoryGroups = $allCategories->groupBy('parent_id');
@@ -89,6 +91,9 @@ class ShopController extends Controller
             $query->whereRaw("($effectivePrice) <= CAST(? AS DECIMAL(12, 2))", [$maxPrice]);
         }
 
+        $specFilters = (array) $request->query('spec', []);
+        $facets = app(SpecFacets::class)->apply($query, $specFilters);
+
         $sort = $request->query('sort', 'newest');
 
         switch ($sort) {
@@ -117,7 +122,7 @@ class ShopController extends Controller
 
         $selectedCategory = $allCategories->firstWhere('id', (int) $request->query('category'));
         $rootCategory = $expandedCategoryIds !== [] ? $allCategories->firstWhere('id', end($expandedCategoryIds)) : null;
-        $data = compact('products', 'categories', 'categoryGroups', 'expandedCategoryIds', 'selectedCategory', 'rootCategory', 'section', 'sections');
+        $data = compact('products', 'categories', 'categoryGroups', 'expandedCategoryIds', 'selectedCategory', 'rootCategory', 'section', 'sections', 'facets', 'specFilters');
         if ($request->expectsJson()) {
             return response()->json([
                 'controls' => view('store.shop-controls', $data)->render(),

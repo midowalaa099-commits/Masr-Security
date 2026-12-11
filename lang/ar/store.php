@@ -220,4 +220,8 @@ return [
     'builder_prefer_package' => 'تفضّل باقة جاهزة؟',
     'builder_ask_quote' => 'اطلب عرض سعر',
     'builder_cta_desc' => 'اختر عدد الكاميرات واحصل على المسجل والقرص الصلب والسويتش والكابلات المناسبة.',
+    'spec_resolution' => 'الدقة',
+    'spec_lens' => 'العدسة',
+    'megapixels' => ':count ميجابكسل',
+    'any' => 'الكل',
 ];
