@@ -50,6 +50,9 @@ class SystemBuilder
             $missing[] = 'drive';
         } else {
             $lines[] = ['role' => 'drive', 'product' => $drive[0], 'quantity' => $drive[1]];
+            if (self::driveTerabytes($drive[0]->name_en) * $drive[1] < self::neededTerabytes($cameraCount)) {
+                $missing[] = 'drive_small';
+            }
         }
 
         if ($cameraType === 'analog') {
@@ -89,6 +92,11 @@ class SystemBuilder
             'ip' => $cameras->filter(fn (Product $product): bool => self::cameraKind(self::modelOf($product)) === 'ip')->values(),
             'analog' => $cameras->filter(fn (Product $product): bool => self::cameraKind(self::modelOf($product)) === 'analog')->values(),
         ];
+    }
+
+    public static function neededTerabytes(int $cameraCount): int
+    {
+        return max(1, (int) ceil($cameraCount * self::TERABYTES_PER_CAMERA));
     }
 
     public static function modelOf(Product $product): string
@@ -219,7 +227,7 @@ class SystemBuilder
     {
         $drives = $catalog->map(fn (Product $product): array => [$product, self::driveTerabytes($product->name_en)])
             ->filter(fn (array $candidate): bool => $candidate[1] !== null);
-        $neededTerabytes = max(1, (int) ceil($cameraCount * self::TERABYTES_PER_CAMERA));
+        $neededTerabytes = self::neededTerabytes($cameraCount);
 
         $fits = $drives->filter(fn (array $candidate): bool => $candidate[1] >= $neededTerabytes)
             ->sortBy(fn (array $candidate): array => [$candidate[1], (float) $candidate[0]->displayPrice()])->first();

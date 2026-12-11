@@ -81,6 +81,21 @@ class SystemBuilderTest extends TestCase
         $this->assertSame([], $recommendation['missing']);
     }
 
+    public function test_storage_shortfall_is_flagged_instead_of_promising_a_week_of_recording(): void
+    {
+        $products = $this->catalog();
+        Product::factory()->create(['name_en' => 'NVR 32ch one bay', 'model_number' => 'DS-7632NXI-K1', 'price' => 6000]);
+
+        // 24 cameras need about 6 TB; the largest drive is 4 TB and the recorder has a single bay.
+        $response = $this->get(route('system-builder', ['cameras' => 24, 'type' => 'ip']))->assertOk();
+        $recommendation = $response->viewData('recommendation');
+
+        $drive = collect($recommendation['lines'])->firstWhere('role', 'drive');
+        $this->assertSame([$products['hdd4']->id, 1], [$drive['product']->id, $drive['quantity']]);
+        $this->assertContains('drive_small', $recommendation['missing']);
+        $response->assertSee(__('store.builder_missing_drive_small'))->assertDontSee(__('store.builder_storage_note'));
+    }
+
     public function test_too_many_cameras_asks_for_a_quote_instead_of_a_recorder(): void
     {
         $this->catalog();

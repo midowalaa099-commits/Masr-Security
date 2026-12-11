@@ -208,6 +208,7 @@ return [
     'builder_role_drive' => 'Hard drive',
     'builder_role_cables' => 'Cable kits',
     'builder_missing_recorder' => 'We have no recorder in stock for this many cameras. Ask us for a quote.',
+    'builder_missing_drive_small' => 'The largest drives in stock hold less than a week of recording for this many cameras. Ask us about bigger drives.',
     'builder_missing_drive' => 'Hard drive: ask us for a matching drive.',
     'builder_missing_cables' => 'Cables: ask us for cable kits.',
     'builder_missing_network_cable' => 'Network cabling depends on your site, so we quote it after a visit.',

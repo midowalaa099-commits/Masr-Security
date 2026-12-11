@@ -92,13 +92,13 @@ class Product extends Model implements Purchasable
     }
 
     /**
-     * Specs worth showing as card chips: imported listings lead with Brand, Model and SKU rows, which say nothing a buyer compares on.
+     * Specs worth showing as card chips: imported listings lead with Brand, Model (or "Warehouse model") and SKU rows, which say nothing a buyer compares on.
      *
      * @return HasMany<ProductSpec, $this>
      */
     public function headlineSpecs(): HasMany
     {
-        return $this->specs()->whereNotIn('spec_key', ['Brand', 'Model', 'SKU']);
+        return $this->specs()->whereNotIn('spec_key', ['Brand', 'Model', 'Warehouse model', 'SKU']);
     }
 
     public function scopeActive(Builder $query): Builder

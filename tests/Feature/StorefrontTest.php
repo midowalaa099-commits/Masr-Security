@@ -137,6 +137,7 @@ class StorefrontTest extends TestCase
             ['spec_key' => 'Brand', 'spec_value_en' => 'BrandChipX', 'spec_value_ar' => 'BrandChipX', 'sort_order' => 0],
             ['spec_key' => 'Model', 'spec_value_en' => 'ModelChipX', 'spec_value_ar' => 'ModelChipX', 'sort_order' => 1],
             ['spec_key' => 'SKU', 'spec_value_en' => 'SkuChipX', 'spec_value_ar' => 'SkuChipX', 'sort_order' => 2],
+            ['spec_key' => 'Warehouse model', 'spec_value_en' => 'WarehouseModelChipX', 'spec_value_ar' => 'WarehouseModelChipX', 'sort_order' => 2],
             ['spec_key' => 'Resolution', 'spec_value_en' => '4MP', 'spec_value_ar' => '4 ميجابيكسل', 'sort_order' => 3],
             ['spec_key' => 'Power', 'spec_value_en' => 'PoE', 'spec_value_ar' => 'PoE', 'sort_order' => 4],
         ]);
@@ -146,7 +147,8 @@ class StorefrontTest extends TestCase
             ->assertSeeInOrder(['>4MP</li>', '>PoE</li>'], false)
             ->assertDontSee('BrandChipX')
             ->assertDontSee('ModelChipX')
-            ->assertDontSee('SkuChipX');
+            ->assertDontSee('SkuChipX')
+            ->assertDontSee('WarehouseModelChipX');
     }
 
     public function test_home_category_tile_without_an_image_uses_a_photo_from_its_subcategory_products(): void

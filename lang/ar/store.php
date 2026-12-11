@@ -208,6 +208,7 @@ return [
     'builder_role_drive' => 'قرص صلب',
     'builder_role_cables' => 'أطقم كابلات',
     'builder_missing_recorder' => 'لا يتوفر لدينا مسجل لهذا العدد من الكاميرات. اطلب عرض سعر.',
+    'builder_missing_drive_small' => 'أكبر الأقراص المتوفرة تكفي لأقل من أسبوع من التسجيل لهذا العدد من الكاميرات. اسألنا عن أقراص أكبر.',
     'builder_missing_drive' => 'القرص الصلب: اطلب منا قرصاً مناسباً.',
     'builder_missing_cables' => 'الكابلات: اطلب منا أطقم الكابلات.',
     'builder_missing_network_cable' => 'تعتمد كابلات الشبكة على الموقع، لذا نسعّرها بعد المعاينة.',
