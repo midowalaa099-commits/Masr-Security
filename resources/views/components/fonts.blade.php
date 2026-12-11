@@ -1,2 +1,2 @@
-<link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
-<link rel="stylesheet" href="https://fonts.bunny.net/css?family=readex-pro:400,500,600,700&display=swap">
+{{-- Readex Pro is self-hosted through Vite (see resources/css/theme.css); preload the subset the current locale renders first. --}}
+<link rel="preload" as="font" type="font/woff2" crossorigin href="{{ Vite::asset(app()->getLocale() === 'ar' ? 'resources/fonts/readex-pro/readex-pro-arabic.woff2' : 'resources/fonts/readex-pro/readex-pro-latin.woff2') }}">
