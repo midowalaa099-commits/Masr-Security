@@ -16,7 +16,7 @@ class ProductController extends Controller
             ->visibleToShoppers()
             ->where('id', '!=', $product->id)
             ->where('category_id', $product->category_id)
-            ->with(['images' => fn ($query) => $query->limit(1), 'category'])
+            ->with(['images' => fn ($query) => $query->limit(1), 'headlineSpecs' => fn ($query) => $query->limit(3), 'category'])
             ->latest()
             ->limit(4)
             ->get();

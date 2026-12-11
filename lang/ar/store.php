@@ -143,6 +143,8 @@ return [
     'quote_submitted' => 'شكراً لك! تم استلام طلبك وسوف نتواصل معك قريباً.',
     'contact_phone' => 'الهاتف',
     'contact_whatsapp' => 'واتساب',
+    'whatsapp_help' => 'محتاج مساعدة في الاختيار؟ اسألنا على واتساب',
+    'whatsapp_help_message' => 'مرحبًا، عندي سؤال عن :product (:model): :url',
     'contact_email' => 'البريد الإلكتروني',
     'contact_address' => 'العنوان',
     'contact_description' => 'نحن هنا لمساعدتك في اختيار نظام الأمان المناسب. تواصل معنا في أي يوم من أيام الأسبوع.',

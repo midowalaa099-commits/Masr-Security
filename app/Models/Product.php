@@ -91,6 +91,16 @@ class Product extends Model implements Purchasable
         return $this->hasMany(ProductSpec::class)->orderBy('sort_order');
     }
 
+    /**
+     * Specs worth showing as card chips: imported listings lead with Brand, Model and SKU rows, which say nothing a buyer compares on.
+     *
+     * @return HasMany<ProductSpec, $this>
+     */
+    public function headlineSpecs(): HasMany
+    {
+        return $this->specs()->whereNotIn('spec_key', ['Brand', 'Model', 'SKU']);
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('status', ProductStatus::Active->value);

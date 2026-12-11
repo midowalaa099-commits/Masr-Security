@@ -34,7 +34,7 @@ class ShopController extends Controller
 
         $query = Product::query()
             ->select(['id', 'category_id', 'sku', 'slug', 'name_en', 'name_ar', 'price', 'sale_price', 'status'])
-            ->with(['images' => fn ($query) => $query->limit(1), 'category'])
+            ->with(['images' => fn ($query) => $query->limit(1), 'headlineSpecs' => fn ($query) => $query->limit(3), 'category'])
             ->visibleToShoppers();
 
         CatalogSection::apply($query, $selectedBrand);

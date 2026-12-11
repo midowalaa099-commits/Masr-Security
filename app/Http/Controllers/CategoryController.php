@@ -17,7 +17,7 @@ class CategoryController extends Controller
         $products = Product::query()
             ->visibleToShoppers()
             ->whereIn('category_id', $ids)
-            ->with(['images' => fn ($query) => $query->limit(1), 'category'])
+            ->with(['images' => fn ($query) => $query->limit(1), 'headlineSpecs' => fn ($query) => $query->limit(3), 'category'])
             ->latest()
             ->paginate(12);
 

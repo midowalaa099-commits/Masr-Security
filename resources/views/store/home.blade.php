@@ -84,9 +84,16 @@
                 @foreach ($categories as $category)
                     <a href="{{ route('shop', ['category' => $category->id]) }}"
                         class="ui-panel group flex min-w-0 flex-col items-start gap-3 p-4 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg sm:flex-row sm:items-center">
-                        <span class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 group-hover:bg-brand-600 group-hover:text-white">
-                            <x-store.category-icon :slug="$category->slug" />
-                        </span>
+                        @php($tilePhoto = $category->image ? media_url($category->image) : ($categoryPhotos[$category->id] ?? null))
+                        @if ($tilePhoto)
+                            <span class="inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-slate-100 sm:h-16 sm:w-16">
+                                <x-store.image :src="$tilePhoto" alt="" width="160" height="160" sizes="64px" loading="lazy" class="h-full w-full object-contain p-1" />
+                            </span>
+                        @else
+                            <span class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 group-hover:bg-brand-600 group-hover:text-white">
+                                <x-store.category-icon :slug="$category->slug" />
+                            </span>
+                        @endif
                         <span class="w-full min-w-0 sm:w-auto">
                             <span class="block break-words text-sm leading-5 font-bold text-slate-800 group-hover:text-brand-700">{{ $category->trans('name') }}</span>
                             <span class="mt-0.5 block text-xs text-slate-400">{{ $category->products_count ?? '' }}</span>

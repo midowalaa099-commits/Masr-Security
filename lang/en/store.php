@@ -143,6 +143,8 @@ return [
     'quote_submitted' => 'Thank you! Your quote request has been received. We will contact you soon.',
     'contact_phone' => 'Phone',
     'contact_whatsapp' => 'WhatsApp',
+    'whatsapp_help' => 'Need help choosing? Ask on WhatsApp',
+    'whatsapp_help_message' => 'Hello, I have a question about :product (:model): :url',
     'contact_email' => 'Email',
     'contact_address' => 'Address',
     'contact_description' => 'We are here to help you choose the right security system. Reach us any day of the week.',

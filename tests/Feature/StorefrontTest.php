@@ -8,6 +8,7 @@ use App\Models\PackageItem;
 use App\Models\Product;
 use App\Models\QuoteRequest;
 use App\Models\User;
+use App\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -127,6 +128,49 @@ class StorefrontTest extends TestCase
             ->assertDontSee('Protection rating')
             ->assertSee('Unmapped label')
             ->assertDontSee('ds-2cd1043g2-i');
+    }
+
+    public function test_product_cards_show_headline_spec_chips_but_not_brand_model_or_sku_rows(): void
+    {
+        $product = Product::factory()->create(['sku' => 'CARD-SKU-1']);
+        $product->specs()->createMany([
+            ['spec_key' => 'Brand', 'spec_value_en' => 'BrandChipX', 'spec_value_ar' => 'BrandChipX', 'sort_order' => 0],
+            ['spec_key' => 'Model', 'spec_value_en' => 'ModelChipX', 'spec_value_ar' => 'ModelChipX', 'sort_order' => 1],
+            ['spec_key' => 'SKU', 'spec_value_en' => 'SkuChipX', 'spec_value_ar' => 'SkuChipX', 'sort_order' => 2],
+            ['spec_key' => 'Resolution', 'spec_value_en' => '4MP', 'spec_value_ar' => '4 ميجابيكسل', 'sort_order' => 3],
+            ['spec_key' => 'Power', 'spec_value_en' => 'PoE', 'spec_value_ar' => 'PoE', 'sort_order' => 4],
+        ]);
+
+        $this->get(route('shop'))
+            ->assertOk()
+            ->assertSeeInOrder(['>4MP</li>', '>PoE</li>'], false)
+            ->assertDontSee('BrandChipX')
+            ->assertDontSee('ModelChipX')
+            ->assertDontSee('SkuChipX');
+    }
+
+    public function test_home_category_tile_without_an_image_uses_a_photo_from_its_subcategory_products(): void
+    {
+        $parent = Category::factory()->create(['image' => null, 'sort_order' => 1]);
+        $child = Category::factory()->create(['parent_id' => $parent->id, 'image' => null]);
+        $product = Product::factory()->create(['category_id' => $child->id]);
+        $product->images()->create(['path' => 'products/tile-fallback.jpg', 'sort_order' => 0]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('tile-fallback', false);
+    }
+
+    public function test_product_page_offers_a_whatsapp_chat_that_names_the_product(): void
+    {
+        app(SettingsService::class)->set('whatsapp', '+20 100 000 0000');
+        $product = Product::factory()->create(['name_en' => 'Dome Cam Test', 'model_number' => 'DS-TEST-1']);
+
+        $this->get(route('products.show', $product))
+            ->assertOk()
+            ->assertSee('https://wa.me/201000000000?text=', false)
+            ->assertSee(rawurlencode('Dome Cam Test (DS-TEST-1)'), false)
+            ->assertSee('Need help choosing? Ask on WhatsApp');
     }
 
     public function test_shop_pagination_is_translated_and_the_footer_links_the_address_to_google_maps(): void
