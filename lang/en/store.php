@@ -114,6 +114,8 @@ return [
     'no_products' => 'No products found.',
     'no_packages' => 'No packages available yet.',
     'no_orders_yet' => 'You have no orders yet.',
+    'orders_intro' => 'View your purchases and follow each order from confirmation to delivery.',
+    'orders_empty_intro' => 'Find the right security equipment for your space. Your orders will appear here after checkout.',
     'load_more' => 'Load More',
     'sort' => 'Sort',
     'sort_newest' => 'Newest',
@@ -164,4 +166,8 @@ return [
     'item' => 'Item',
     'items' => 'Items',
     'are_you_sure' => 'Are you sure?',
+    'quote_price' => 'Request a quote',
+    'quote_required' => 'This item requires a quote and cannot be purchased online. Please request a quote.',
+    'quote_for' => 'Please send me a quote for :name (:code).',
+    'illustrative_photo' => 'Illustrative photo',
 ];

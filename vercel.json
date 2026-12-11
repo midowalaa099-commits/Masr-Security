@@ -16,6 +16,13 @@
     ],
     "routes": [
         {
+            "src": "/build/assets/[^/]+-[A-Za-z0-9_-]{8,}\\.(css|js)",
+            "headers": {
+                "Cache-Control": "public, max-age=31536000, immutable"
+            },
+            "continue": true
+        },
+        {
             "src": "/build/(.*)",
             "dest": "/build/$1"
         },
@@ -53,6 +60,8 @@
         "LOG_CHANNEL": "stderr",
         "QUEUE_CONNECTION": "sync",
         "SESSION_DRIVER": "database",
-        "VIEW_COMPILED_PATH": "/tmp/storage/framework/views"
+        "VIEW_COMPILED_PATH": "/tmp/storage/framework/views",
+        "PERFORMANCE_TIMING": "true",
+        "PERFORMANCE_SAMPLE_RATE": "0.05"
     }
 }

@@ -4,19 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\CatalogCategories;
 
 class CategoryController extends Controller
 {
     public function show(Category $category)
     {
-        abort_unless($category->is_active, 404);
+        abort_unless(app(CatalogCategories::class)->active()->contains('id', $category->id), 404);
 
-        $ids = collect($category->children()->where('is_active', true)->pluck('id'))->push($category->id)->all();
+        $ids = app(CatalogCategories::class)->descendants($category->id);
 
         $products = Product::query()
-            ->active()
+            ->visibleToShoppers()
             ->whereIn('category_id', $ids)
-            ->with(['images', 'category'])
+            ->with(['images' => fn ($query) => $query->limit(1), 'category'])
             ->latest()
             ->paginate(12);
 

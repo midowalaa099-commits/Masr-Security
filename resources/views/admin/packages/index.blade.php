@@ -39,7 +39,7 @@
                         <tr class="hover:bg-slate-50">
                             <td class="px-5 py-3">
                                 @if ($package->firstImageUrl())
-                                    <img src="{{ $package->firstImageUrl() }}" alt="" class="h-12 w-12 rounded-lg border border-slate-200 object-cover">
+                                    <x-store.image :src="$package->firstImageUrl()" alt="" class="h-12 w-12 rounded-lg border border-slate-200 object-cover" width="160" height="160" sizes="96px" />
                                 @else
                                     <span class="flex h-12 w-12 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-300">
                                         <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" /></svg>

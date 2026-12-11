@@ -4,7 +4,9 @@ use App\Http\Controllers\AboutController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\AdminAuditLogController;
 use App\Http\Controllers\Admin\AdminBulkPricingController;
+use App\Http\Controllers\Admin\AdminCatalogBulkController;
 use App\Http\Controllers\Admin\AdminCategoryController;
+use App\Http\Controllers\Admin\AdminClientController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminOrderController;
 use App\Http\Controllers\Admin\AdminPackageController;
@@ -42,7 +44,7 @@ Route::middleware('storefront')->group(function () {
     Route::get('/', [HomeController::class, 'index'])->name('home');
 
     Route::get('/shop', [ShopController::class, 'index'])->name('shop');
-    Route::get('/categories/{category}', [CategoryController::class, 'show'])->name('categories.show');
+    Route::get('/categories/{category}', [CategoryController::class, 'show'])->whereNumber('category')->name('categories.show');
 
     Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
 
@@ -129,9 +131,15 @@ Route::prefix('admin')
     ->name('admin.')
     ->group(function () {
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+        Route::post('catalog/warehouse/preview', [AdminCatalogBulkController::class, 'warehousePreview'])->name('catalog.warehouse.preview');
+        Route::post('catalog/warehouse/apply', [AdminCatalogBulkController::class, 'warehouseApply'])->name('catalog.warehouse.apply');
+        Route::post('catalog/bulk/preview', [AdminCatalogBulkController::class, 'preview'])->name('catalog.preview');
+        Route::post('catalog/bulk/apply', [AdminCatalogBulkController::class, 'apply'])->name('catalog.apply');
 
         Route::resource('categories', AdminCategoryController::class)->except(['show']);
         Route::patch('categories/{category}/toggle', [AdminCategoryController::class, 'toggle'])->name('categories.toggle');
+
+        Route::resource('clients', AdminClientController::class)->except(['show', 'destroy']);
 
         Route::resource('brands', AdminProductBrandController::class)->only(['index', 'store', 'destroy']);
 

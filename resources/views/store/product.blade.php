@@ -14,14 +14,16 @@
 
         <div class="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-2">
             <!-- Gallery -->
-            <div x-data="{ active: 0 }">
+            @php($galleryImages = $product->images->map(fn ($image) => app(\App\Services\MediaVariants::class)->attributes($image->url, 960) + ['illustrative' => $image->isIllustrative()])->values())
+            <div x-data="{ active: 0, images: {{ Illuminate\Support\Js::from($galleryImages) }} }">
                 <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     @if ($product->images->isNotEmpty())
-                        <img x-bind:src="[{{ $product->images->map(fn ($i) => "'".$i->url."'")->implode(',') }}][active]" alt="{{ $product->trans('name') }}"
-                            class="aspect-[4/3] w-full object-cover">
+                        <x-store.image :src="$product->images->first()->url" x-bind:src="images[active].src" x-bind:srcset="images[active].srcset" x-bind:width="images[active].width" x-bind:height="images[active].height" sizes="(min-width: 1024px) 50vw, 100vw" :alt="$product->trans('name')"
+                            :priority="true" class="aspect-[4/3] w-full object-contain" />
+                        <p x-cloak x-show="images[active].illustrative" class="px-4 py-2 text-sm text-slate-600">{{ __('store.illustrative_photo') }}</p>
                     @elseif ($product->firstImageUrl())
-                        <img src="{{ $product->firstImageUrl() }}" alt="{{ $product->trans('name') }}"
-                            class="aspect-[4/3] w-full object-contain">
+                        <x-store.image :src="$product->firstImageUrl()" :alt="$product->trans('name')"
+                            class="aspect-[4/3] w-full object-contain" />
                     @else
                         <div class="flex aspect-[4/3] w-full items-center justify-center bg-slate-100 text-slate-300">
                             <svg class="h-20 w-20" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
@@ -32,9 +34,9 @@
                 @if ($product->images->count() > 1)
                     <div class="mt-4 grid grid-cols-5 gap-3">
                         @foreach ($product->images as $index => $image)
-                            <img :src="'{{ $image->url }}'" @click="active = {{ $index }}" alt="{{ $product->trans('name') }}"
+                            <x-store.image :src="$image->url" width="160" height="120" sizes="20vw" @click="active = {{ $index }}" :alt="$product->trans('name')"
                                 :class="active === {{ $index }} ? 'border-brand-600' : 'border-transparent hover:border-slate-300'"
-                                class="cursor-pointer rounded-lg border-2 object-cover transition aspect-[4/3]">
+                                class="cursor-pointer rounded-lg border-2 object-cover transition aspect-[4/3]" />
                         @endforeach
                     </div>
                 @endif
@@ -44,7 +46,7 @@
             <div>
                 <div class="flex items-center gap-2">
                     @if ($product->category)
-                        <span class="text-xs font-bold uppercase tracking-wider text-brand-600">{{ $product->category->trans('name') }}</span>
+                        <span class="ui-eyebrow text-brand-600">{{ $product->category->trans('name') }}</span>
                     @endif
                     @if ($product->isOnSale())
                         <span class="inline-flex items-center rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold text-white">Sale</span>
@@ -58,14 +60,16 @@
                 @endif
 
                 <div class="mt-4 flex items-baseline gap-3">
-                    <span class="text-3xl font-extrabold text-brand-800">{{ money($product->displayPrice()) }}</span>
+                    <span class="text-3xl font-extrabold text-brand-800">{{ $product->requiresQuote() ? __('store.quote_price') : money($product->displayPrice()) }}</span>
                     @if ($product->isOnSale())
                         <span class="text-base text-slate-400 line-through">{{ money($product->originalPrice()) }}</span>
                         <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">{{ __('store.savings') }} {{ money($product->originalPrice() - $product->displayPrice()) }}</span>
                     @endif
                 </div>
 
+                @if (! $product->requiresQuote())
                 <p class="mt-3 text-sm font-semibold text-emerald-700">{{ __('store.free_shipping') }}</p>
+                @endif
 
                 @if ($product->trans('description'))
                     <p class="mt-5 leading-relaxed whitespace-pre-line text-slate-600">{{ $product->trans('description') }}</p>
@@ -93,7 +97,7 @@
                     </form>
                 @else
                     <div class="mt-7 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
-                        <a href="{{ route('contact') }}" class="font-semibold text-brand-700 hover:text-brand-800">{{ __('store.contact') }}</a>
+                        <a href="{{ route('quote.create', ['product' => $product->slug]) }}" class="font-semibold text-brand-700 hover:text-brand-800">{{ __('store.quote_price') }}</a>
                     </div>
                 @endif
 
@@ -126,7 +130,7 @@
                             @foreach ($product->specs as $spec)
                                 <tr class="{{ $loop->even ? 'bg-slate-50' : '' }}">
                                     <th class="w-1/3 px-5 py-3 text-start font-semibold text-slate-700">{{ $spec->spec_key }}</th>
-                                    <td class="px-5 py-3 text-slate-600">{{ $spec->value }}</td>
+                                    <td class="px-5 py-3 text-slate-600">{{ $spec->value() }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -148,4 +152,5 @@
         @endif
     </div>
 
+    <x-store.company-support />
 </x-store.layout>

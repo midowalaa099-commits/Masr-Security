@@ -6,6 +6,8 @@ use App\Contracts\Purchasable;
 use App\Enums\ProductSource;
 use App\Enums\ProductStatus;
 use App\Enums\ProductType;
+use App\Services\CatalogCategories;
+use Brick\Math\BigDecimal;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +15,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property string $price
+ * @property string|null $sale_price
+ * @property ProductStatus $status
+ * @property ProductType $type
+ * @property ProductSource $source
+ */
 class Product extends Model implements Purchasable
 {
     /** @use HasFactory<ProductFactory> */
@@ -70,11 +79,13 @@ class Product extends Model implements Purchasable
         return $this->belongsTo(Category::class);
     }
 
+    /** @return HasMany<ProductImage, $this> */
     public function images(): HasMany
     {
         return $this->hasMany(ProductImage::class)->orderBy('sort_order');
     }
 
+    /** @return HasMany<ProductSpec, $this> */
     public function specs(): HasMany
     {
         return $this->hasMany(ProductSpec::class)->orderBy('sort_order');
@@ -90,6 +101,22 @@ class Product extends Model implements Purchasable
         return $this->status === ProductStatus::Active;
     }
 
+    /**
+     * @param  Builder<Product>  $query
+     * @return Builder<Product>
+     */
+    public function scopeVisibleToShoppers(Builder $query): Builder
+    {
+        return $query->active()->where('price', '>', 0)
+            ->whereIn('category_id', app(CatalogCategories::class)->active()->modelKeys());
+    }
+
+    public function isVisibleToShoppers(): bool
+    {
+        return $this->isActive() && ! $this->requiresQuote()
+            && app(CatalogCategories::class)->active()->contains('id', $this->category_id);
+    }
+
     public function isOnSale(): bool
     {
         return $this->sale_price !== null
@@ -102,7 +129,7 @@ class Product extends Model implements Purchasable
      */
     public function effectivePrice(): string
     {
-        return $this->isOnSale() ? $this->sale_price : $this->price;
+        return $this->isOnSale() && $this->sale_price !== null ? $this->sale_price : $this->price;
     }
 
     public function displayPrice(): string
@@ -117,7 +144,12 @@ class Product extends Model implements Purchasable
 
     public function isAvailable(): bool
     {
-        return $this->isActive();
+        return $this->isVisibleToShoppers();
+    }
+
+    public function requiresQuote(): bool
+    {
+        return BigDecimal::of($this->price)->isLessThanOrEqualTo('0');
     }
 
     public function isOutOfStock(): bool
@@ -137,6 +169,11 @@ class Product extends Model implements Purchasable
         return 'product';
     }
 
+    public function purchasableId(): int
+    {
+        return $this->id;
+    }
+
     public function purchasableName(): string
     {
         return $this->trans('name');
@@ -150,6 +187,9 @@ class Product extends Model implements Purchasable
 
     public function stockLabel(): string
     {
+        if ($this->requiresQuote()) {
+            return __('store.quote_price');
+        }
         if ($this->isOutOfStock()) {
             return __('store.out_of_stock');
         }
@@ -165,7 +205,14 @@ class Product extends Model implements Purchasable
     {
         $image = $this->relationLoaded('images') ? $this->images->first() : $this->images()->first();
 
-        return $image?->url ?? self::STOREFRONT_IMAGE_FALLBACKS[$this->sku] ?? null;
+        return $image->url ?? self::STOREFRONT_IMAGE_FALLBACKS[$this->sku] ?? null;
+    }
+
+    public function firstImageIsIllustrative(): bool
+    {
+        $image = $this->relationLoaded('images') ? $this->images->first() : $this->images()->first();
+
+        return $image?->isIllustrative() ?? false;
     }
 
     public function getRouteKeyName(): string

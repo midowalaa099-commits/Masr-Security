@@ -21,7 +21,7 @@
         @else
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($packages as $package)
-                    <x-store.package-card :package="$package" />
+                    <x-store.package-card :package="$package" :priority="$loop->first" />
                 @endforeach
             </div>
 
@@ -31,4 +31,5 @@
         @endif
     </div>
 
+    <x-store.company-support />
 </x-store.layout>

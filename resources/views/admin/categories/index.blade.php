@@ -16,15 +16,18 @@
         <form method="GET" action="{{ route('admin.categories.index') }}" class="flex flex-wrap items-center gap-2">
             <input type="search" name="search" value="{{ request('search') }}" placeholder="{{ __('admin.search') }}"
                 class="min-w-0 flex-1 rounded-xl border-slate-200 px-3 py-2.5 text-sm focus:border-brand-500 focus:ring-brand-500 sm:max-w-sm">
+            <select name="status" class="min-h-11 rounded-xl border-slate-200 px-3 text-sm"><option value="">— {{ __('admin.status') }} —</option>@foreach(['active','inactive'] as $status)<option value="{{ $status }}" @selected(request('status') === $status)>{{ __('admin.status_'.$status) }}</option>@endforeach</select>
             <button type="submit" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800">{{ __('admin.search') }}</button>
         </form>
     </div>
+
+    <x-admin.catalog-selection entity="categories" :records="$categories" />
 
     <div class="ui-panel overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead>
-                    <tr class="border-b border-slate-100 bg-slate-50 text-start text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <tr class="border-b border-slate-100 bg-slate-50 text-start text-sm font-bold text-slate-400"><th class="p-3">{{ __('catalog.select') }}</th>
                         <th class="px-5 py-3 text-start">{{ __('admin.name_en') }}</th>
                         <th class="px-5 py-3 text-start">{{ __('admin.parent_category') }}</th>
                         <th class="px-5 py-3 text-center">{{ __('admin.products') }}</th>
@@ -35,7 +38,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($categories as $category)
-                        <tr class="hover:bg-slate-50">
+                        <tr class="hover:bg-slate-50"><td class="p-3"><input form="catalog-bulk-form" type="checkbox" name="ids[]" value="{{ $category->id }}" :name="null" data-catalog-id="{{ $category->id }}" aria-label="{{ __('catalog.select') }} {{ $category->trans('name') }}"></td>
                             <td class="px-5 py-3">
                                 <span class="font-semibold text-slate-800">{{ $category->name_en }}</span>
                                 <span class="block text-xs text-slate-400">{{ $category->name_ar }}</span>

@@ -54,10 +54,6 @@ trait HasTranslatableAttributes
 
     public function localizedSlug(): string
     {
-        if (! method_exists($this, 'trans')) {
-            return (string) $this->slug;
-        }
-
         $name = $this->trans('name');
 
         return $this->slug ?? Str::slug($name);

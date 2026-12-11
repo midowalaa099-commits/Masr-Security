@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property string $amount
+ * @property PaymentStatus $status
+ * @property PaymentMethod $method
  */
 class Payment extends Model
 {

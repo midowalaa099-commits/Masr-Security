@@ -13,13 +13,17 @@
             <div>
                 <div class="overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-brand-700 to-navy-950 shadow-lg">
                     @if ($package->firstImageUrl())
-                        <img src="{{ $package->firstImageUrl() }}" alt="{{ $package->trans('name') }}" class="aspect-[4/3] w-full object-cover">
+                        <x-store.image :src="$package->firstImageUrl()" :alt="$package->trans('name')" :priority="true" sizes="(min-width: 1024px) 50vw, 100vw" class="aspect-[4/3] w-full object-cover" />
                     @else
                         <div class="flex aspect-[4/3] w-full items-center justify-center">
                             <svg class="h-24 w-24 text-white/50" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M3.75 5.25a75 75 0 0016.5 0m-16.5 0A11.985 11.985 0 013.75 12c0 .923.076 1.826.22 2.708M20.25 5.25A11.985 11.985 0 0120.25 12c0 5.592-3.824 10.29-9 11.622-5.176-1.332-9-6.03-9-11.622 0-1.31.21-2.571.598-3.751" /></svg>
                         </div>
                     @endif
                 </div>
+
+                @if ($package->firstImageIsIllustrative())
+                    <p class="mt-2 text-sm text-slate-500">{{ __('store.illustrative_photo') }}</p>
+                @endif
 
                 @if ($package->trans('description'))
                     <div class="prose-sm mt-6 max-w-none text-slate-600">
@@ -32,7 +36,7 @@
             <!-- Summary -->
             <div>
                 <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold uppercase tracking-wider text-brand-600">{{ __('store.featured_packages') }}</span>
+                    <span class="ui-eyebrow text-brand-600">{{ __('store.featured_packages') }}</span>
                 </div>
 
                 <h1 class="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">{{ $package->trans('name') }}</h1>
@@ -40,18 +44,20 @@
                 <div class="mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <div class="flex items-baseline justify-between gap-4">
                         <div>
-                            <span class="text-3xl font-extrabold text-brand-800">{{ money($package->displayPrice()) }}</span>
-                            @if ($package->useComponentPricing())
+                            <span class="text-3xl font-extrabold text-brand-800">{{ $package->requiresQuote() ? __('store.quote_price') : money($package->displayPrice()) }}</span>
+                            @if ($package->useComponentPricing() && ! $package->requiresQuote() && $package->discount_amount > 0)
                                 <span class="ms-2 text-sm text-slate-400 line-through">{{ money($package->componentsTotal()) }}</span>
                             @endif
                         </div>
-                        @if ($package->useComponentPricing() && $package->discount_amount > 0)
+                        @if ($package->useComponentPricing() && ! $package->requiresQuote() && $package->discount_amount > 0)
                             <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">
                                 {{ __('store.savings') }} {{ money($package->discount_amount) }}
                             </span>
                         @endif
                     </div>
+                    @if (! $package->requiresQuote())
                     <p class="mt-2 text-sm font-semibold text-emerald-700">{{ __('store.free_shipping') }}</p>
+                    @endif
 
                     @if ($package->isAvailable())
                         <form method="POST" action="{{ route('cart.add') }}" x-data="{ qty: 1 }" class="mt-5">
@@ -75,7 +81,7 @@
                         </form>
                     @else
                         <div class="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
-                            <a href="{{ route('contact') }}" class="font-semibold text-brand-700 hover:text-brand-800">{{ __('store.contact') }}</a>
+                            <a href="{{ route('quote.create', ['package' => $package->slug]) }}" class="font-semibold text-brand-700 hover:text-brand-800">{{ __('store.quote_price') }}</a>
                         </div>
                     @endif
                 </div>
@@ -103,7 +109,7 @@
                                         @endif
                                     </div>
                                     @if ($item->product)
-                                        <span class="text-sm font-semibold text-slate-600">{{ money($item->product->displayPrice() * $item->quantity) }}</span>
+                                        <span class="text-sm font-semibold text-slate-600">{{ $item->product->requiresQuote() ? __('store.quote_price') : money($item->lineTotal()) }}</span>
                                     @endif
                                 </li>
                             @endforeach
@@ -114,4 +120,5 @@
         </div>
     </div>
 
+    <x-store.company-support />
 </x-store.layout>

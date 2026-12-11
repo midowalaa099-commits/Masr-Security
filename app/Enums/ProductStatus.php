@@ -10,10 +10,6 @@ enum ProductStatus: string
 
     public function label(): string
     {
-        return match ($this) {
-            self::Draft => 'Draft',
-            self::Active => 'Active',
-            self::Inactive => 'Inactive',
-        };
+        return __('admin.status_'.$this->value);
     }
 }

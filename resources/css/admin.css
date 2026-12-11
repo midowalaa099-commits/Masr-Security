@@ -1,0 +1,41 @@
+@import "tailwindcss" source(none);
+@import "./theme.css";
+@source "../views/admin";
+@source "../views/components/admin";
+@source "../views/components/*.blade.php";
+@source "../views/components/store/image.blade.php";
+@source "../views/components/store/brand.blade.php";
+@source "../js/admin-product-catalog.js";
+@source "../js/product-gallery.js";
+@source "../js/catalog-selection.js";
+@source "../views/vendor/pagination";
+@source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views";
+body[data-app-shell="admin"] {
+  background-color: #f8fafc;
+  background-image:
+    radial-gradient(ellipse at top end, rgb(51 93 224 / 0.07), transparent 34rem),
+    radial-gradient(ellipse at bottom start, rgb(14 165 233 / 0.035), transparent 30rem);
+  background-attachment: fixed;
+}
+
+body[data-app-shell="admin"] main table thead th {
+  border-bottom: 1px solid #e8edf5;
+  background: linear-gradient(180deg, #fbfcfe 0%, #f5f7fb 100%);
+  padding-block: 0.9rem;
+  color: #64748b;
+}
+
+body[data-app-shell="admin"] main table tbody td {
+  padding-block: 0.9rem;
+}
+
+body[data-app-shell="admin"] main table tbody tr:hover td {
+  background-color: rgb(238 244 255 / 0.55);
+}
+
+body[data-app-shell="admin"] main form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):focus,
+body[data-app-shell="admin"] main form select:focus,
+body[data-app-shell="admin"] main form textarea:focus {
+  border-color: var(--color-brand-400);
+  box-shadow: 0 0 0 4px rgb(51 93 224 / 0.1);
+}

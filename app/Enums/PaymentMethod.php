@@ -10,11 +10,7 @@ enum PaymentMethod: string
 
     public function label(): string
     {
-        return match ($this) {
-            self::CashOnDelivery => 'Cash on Delivery',
-            self::Card => 'Visa / Mastercard',
-            self::Wallet => 'Vodafone Cash',
-        };
+        return __('payments.method_'.$this->value);
     }
 
     public function gatewayKey(): string

@@ -9,9 +9,6 @@ enum ProductType: string
 
     public function label(): string
     {
-        return match ($this) {
-            self::Simple => 'Simple',
-            self::Component => 'Component',
-        };
+        return __('admin.type_'.$this->value);
     }
 }

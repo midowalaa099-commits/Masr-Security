@@ -85,7 +85,7 @@ class CartService
             ->when($lockForCheckout, fn ($query) => $query->lockForUpdate())->get();
         $productIds = collect($entries)->where('type', 'product')->pluck('id')
             ->merge($packageItems->pluck('product_id'))->unique();
-        $products = Product::query()->with('images')->whereKey($productIds)->orderBy('id')
+        $products = Product::query()->with(['images' => fn ($query) => $query->limit(1)])->whereKey($productIds)->orderBy('id')
             ->when($lockForCheckout, fn ($query) => $query->lockForUpdate())->get()->keyBy('id');
 
         foreach ($packageItems as $packageItem) {
@@ -134,16 +134,20 @@ class CartService
 
     public function add(Purchasable $purchasable, int $quantity = 1): void
     {
+        $this->inventory->assertSufficientStock($purchasable, $quantity);
         $quantity = max(1, $quantity);
         session()->forget('cart.review_prices');
-        $priceKey = 'cart.added_prices.'.$purchasable->cartTypeKey().':'.$purchasable->getKey();
+        $priceKey = 'cart.added_prices.'.$purchasable->cartTypeKey().':'.$purchasable->purchasableId();
 
         session()->put($priceKey, $purchasable->displayPrice());
 
-        $entry = ['type' => $purchasable->cartTypeKey(), 'id' => $purchasable->getKey()];
+        $entry = ['type' => $purchasable->cartTypeKey(), 'id' => $purchasable->purchasableId()];
 
         if ($this->isPersistent()) {
             DB::transaction(function () use ($entry, $quantity) {
+                $class = $this->cartableTypeFor($entry['type']);
+                $locked = $class::query()->whereKey($entry['id'])->lockForUpdate()->firstOrFail();
+                $this->inventory->assertSufficientStock($locked, $quantity);
                 $cart = $this->cart();
 
                 $item = $cart->items()
@@ -208,11 +212,7 @@ class CartService
                 ->where('cartable_type', $this->cartableTypeFor($type))
                 ->where('cartable_id', $id);
 
-            if ($quantity <= 0) {
-                $query->delete();
-            } else {
-                $query->update(['quantity' => $quantity]);
-            }
+            $query->update(['quantity' => $quantity]);
 
             return;
         }
@@ -272,7 +272,7 @@ class CartService
     public function count(): int
     {
         if ($this->isPersistent()) {
-            return (int) $this->cart()?->items()->sum('quantity') ?? 0;
+            return (int) $this->cart()?->items()->sum('quantity');
         }
 
         return (int) collect(session()->get(self::SESSION_KEY, []))->sum('quantity');
@@ -370,7 +370,7 @@ class CartService
         }
 
         return Product::query()
-            ->with('images')
+            ->with(['images' => fn ($query) => $query->limit(1)])
             ->whereKey($id)
             ->where('status', ProductStatus::Active->value)
             ->first();

@@ -13,10 +13,10 @@
     @endphp
 
     <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div class="flex flex-col gap-6 lg:flex-row">
+        <div class="account-shell">
             @include('account.partials.nav')
 
-            <div class="min-w-0 flex-1">
+            <div class="account-content min-w-0">
                 <nav class="text-xs text-slate-400">
                     <a href="{{ route('account.orders') }}" class="hover:text-brand-600">{{ __('store.orders') }}</a>
                     <span class="mx-1.5">/</span>

@@ -7,20 +7,21 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreProductRequest;
 use App\Http\Requests\Admin\UpdateProductRequest;
 use App\Models\Category;
-use App\Models\OrderItem;
-use App\Models\PackageItem;
 use App\Models\Product;
 use App\Models\ProductBrand;
 use App\Models\ProductImage;
 use App\Services\AuditLogger;
+use App\Services\CatalogBulkActions;
+use App\Services\CatalogDeletion;
 use App\Services\ProductImageStorage;
 use App\Services\UniqueSlugGenerator;
-use App\Support\SearchPattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class AdminProductController extends Controller
 {
@@ -32,22 +33,15 @@ class AdminProductController extends Controller
 
     public function index(Request $request)
     {
-        $products = Product::query()
-            ->with(['category', 'images' => fn ($q) => $q->orderBy('sort_order')->limit(1)])
-            ->when($request->query('search'), fn ($q, $search) => $q->where(fn ($q2) => $q2
-                ->whereLike('name_en', SearchPattern::contains($search), caseSensitive: false)
-                ->orWhereLike('name_ar', SearchPattern::contains($search), caseSensitive: false)
-                ->orWhereLike('sku', SearchPattern::contains($search), caseSensitive: false)))
-            ->when($request->query('status'), fn ($q, $status) => $q->where('status', $status))
-            ->when($request->query('category'), fn ($q, $cat) => $q->where('category_id', (int) $cat))
-            ->latest()
-            ->paginate(15)
-            ->withQueryString();
+        $products = app(CatalogBulkActions::class)->query('products', $request->only(['search', 'status', 'category', 'brand', 'pricing']))
+            ->select(['id', 'category_id', 'sku', 'slug', 'name_en', 'name_ar', 'price', 'sale_price', 'status', 'stock_quantity', 'brand', 'created_at'])
+            ->with(['category', 'images' => fn ($query) => $query->limit(1)])->latest()->paginate(15)->withQueryString();
+        $brands = ProductBrand::query()->orderBy('name')->get();
 
         $statuses = ProductStatus::cases();
         $categories = Category::query()->orderBy('sort_order')->get();
 
-        return view('admin.products.index', compact('products', 'statuses', 'categories'));
+        return view('admin.products.index', compact('products', 'statuses', 'categories', 'brands'));
     }
 
     public function create()
@@ -66,15 +60,19 @@ class AdminProductController extends Controller
         $data['featured'] = $request->boolean('featured');
 
         $product = DB::transaction(function () use ($data, $request): Product {
+            if (filled($data['category_id'] ?? null)) {
+                Category::query()->whereKey($data['category_id'])->lockForUpdate()->firstOrFail();
+            }
             $this->lockProductBrandForAssignment($data['brand'] ?? null);
             $product = Product::create($data);
 
-            $this->images->storeMany($product, $request->file('images', []));
             $this->syncSpecs($product, $request->input('specs', []));
 
             $this->audit->productCreated($product, $product->only([
                 'sku', 'name_ar', 'name_en', 'slug', 'price', 'sale_price', 'stock_quantity', 'status', 'type', 'featured',
             ]));
+
+            $this->images->storeMany($product, $request->file('images', []));
 
             return $product;
         });
@@ -109,10 +107,12 @@ class AdminProductController extends Controller
         $data['featured'] = $request->boolean('featured');
 
         DB::transaction(function () use ($product, $data, $request, $old): void {
+            if (filled($data['category_id'] ?? null)) {
+                Category::query()->whereKey($data['category_id'])->lockForUpdate()->firstOrFail();
+            }
             $this->lockProductBrandForAssignment($data['brand'] ?? null, $product->brand);
             $product->update($data);
 
-            $this->images->storeMany($product, $request->file('images', []));
             $this->syncSpecs($product, $request->input('specs', []));
 
             if ((string) $old['price'] !== (string) $product->price || (string) $old['sale_price'] !== (string) $product->sale_price) {
@@ -124,6 +124,7 @@ class AdminProductController extends Controller
             }
 
             $this->audit->productUpdated($product, $old, $product->fresh()->only(array_keys($old)));
+            $this->images->storeMany($product, $request->file('images', []));
         });
 
         return redirect()->route('admin.products.edit', $product)->with('success', __('admin.product_updated'));
@@ -131,23 +132,19 @@ class AdminProductController extends Controller
 
     public function destroy(Product $product): RedirectResponse
     {
-        $usedInPackage = PackageItem::query()->where('product_id', $product->id)->exists();
-        $inOrderHistory = OrderItem::query()
-            ->where('orderable_type', Product::class)
-            ->where('orderable_id', $product->id)
-            ->exists();
+        $deleted = DB::transaction(function () use ($product): bool {
+            $locked = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+            $deletion = app(CatalogDeletion::class);
+            if ($deletion->protectedProducts([$locked->id]) !== []) {
+                return false;
+            }
+            $deletion->product($locked);
 
-        if ($usedInPackage || $inOrderHistory) {
+            return true;
+        });
+        if (! $deleted) {
             return back()->with('error', __('admin.product_in_use_delete_blocked'));
         }
-
-        $this->audit->productDeleted($product, $product->only(['sku', 'name_ar', 'name_en', 'price']));
-
-        foreach ($product->images as $image) {
-            $this->images->delete($image);
-        }
-
-        $product->delete();
 
         return redirect()->route('admin.products.index')->with('success', __('admin.product_deleted'));
     }
@@ -155,37 +152,72 @@ class AdminProductController extends Controller
     public function storeImage(Request $request, Product $product): RedirectResponse
     {
         $request->validate([
-            'image' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:3072'],
+            'image' => ['required_without:images', Rule::prohibitedIf($request->hasFile('images')), 'image', 'mimes:jpeg,png,webp', 'max:3072'],
+            'images' => ['required_without:image', 'array', 'min:1', 'max:8'],
+            'images.*' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:3072'],
+            'illustrative' => ['sometimes', 'boolean'],
+            'source_url' => ['nullable', 'url:https', 'max:2048'],
         ]);
+        $files = $request->hasFile('image') ? [$request->file('image')] : $request->file('images', []);
+        $stored = [];
+        try {
+            DB::transaction(function () use ($product, $request, $files, &$stored): void {
+                $stored = $this->images->storeMany($product, $files, $request->boolean('illustrative'));
+                $this->audit->log('product_photos_uploaded', $product, newValues: [
+                    'image_ids' => array_map(fn (ProductImage $image): int => $image->id, $stored),
+                    'source_url' => $request->input('source_url'), 'illustrative' => $request->boolean('illustrative'),
+                ]);
+            });
+        } catch (ValidationException $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
+            $this->images->discardUploads($stored);
+            report($exception);
 
-        $this->images->store($product, $request->file('image'));
+            return back()->withErrors(['images' => __('admin.image_save_failed')]);
+        }
 
         return back()->with('success', __('admin.image_uploaded'));
     }
 
     public function destroyImage(ProductImage $image): RedirectResponse
     {
-        $this->images->delete($image);
+        try {
+            $this->images->delete($image);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(['images' => __('admin.image_save_failed')]);
+        }
 
         return back()->with('success', __('admin.image_deleted'));
     }
 
     public function reorderImages(Request $request): JsonResponse
     {
-        $request->validate([
-            'ids' => ['required', 'array'],
-            'ids.*' => ['exists:product_images,id'],
+        $data = $request->validate([
+            'product_id' => ['required', 'integer', 'exists:products,id'],
+            'ids' => ['required', 'array', 'min:1', 'max:8'],
+            'ids.*' => ['required', 'integer', 'distinct'],
         ]);
-
-        foreach (array_values($request->input('ids')) as $index => $id) {
-            ProductImage::query()->whereKey($id)->update(['sort_order' => $index]);
-        }
+        DB::transaction(function () use ($data): void {
+            $product = Product::query()->whereKey($data['product_id'])->lockForUpdate()->firstOrFail();
+            $existingIds = $product->images()->pluck('id')->sort()->values()->all();
+            $incomingIds = collect($data['ids'])->map(fn ($id): int => (int) $id)->sort()->values()->all();
+            if ($existingIds !== $incomingIds) {
+                throw ValidationException::withMessages(['ids' => __('admin.image_save_failed')]);
+            }
+            foreach (array_values($data['ids']) as $index => $id) {
+                $product->images()->whereKey($id)->update(['sort_order' => $index]);
+            }
+            $this->audit->log('product_photos_reordered', $product, newValues: ['image_ids' => $data['ids']]);
+        });
 
         return response()->json(['ok' => true]);
     }
 
     /**
-     * @param  array<int, array{id?: int, key?: string, value_ar?: string, value_en?: string}>  $specs
+     * @param  array<int, array{id?: int, key?: string, value_ar?: string, value_en?: string}|null>  $specs
      */
     private function syncSpecs(Product $product, array $specs): void
     {
@@ -194,7 +226,7 @@ class AdminProductController extends Controller
             ->map(fn ($row) => array_merge([
                 'key' => '', 'value_ar' => '', 'value_en' => '', 'id' => null,
             ], $row))
-            ->reject(fn ($row) => trim((string) ($row['key'] ?? '')) === '')
+            ->reject(fn ($row) => trim((string) $row['key']) === '')
             ->values()
             ->all();
 

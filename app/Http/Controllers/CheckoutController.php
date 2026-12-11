@@ -10,6 +10,7 @@ use App\Exceptions\PaymentGatewayException;
 use App\Http\Requests\CheckoutRequest;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Services\CartItemValue;
 use App\Services\CartService;
 use App\Services\CheckoutService;
 use App\Services\PaymentService;
@@ -34,6 +35,14 @@ class CheckoutController extends Controller
 
         if ($items->isEmpty()) {
             return redirect()->route('cart.index')->with('error', __('store.cart_empty'));
+        }
+
+        if ($items->contains(fn (CartItemValue $item): bool => $item->model->requiresQuote())) {
+            return redirect()->route('cart.index')->with('error', __('store.quote_required'));
+        }
+
+        if ($items->contains(fn (CartItemValue $item): bool => ! $item->model->isAvailable())) {
+            return redirect()->route('cart.index')->with('error', __('store.some_items_unavailable'));
         }
 
         if ($this->cart->pricesNeedReview($items)) {
@@ -90,7 +99,7 @@ class CheckoutController extends Controller
             'recent_order_numbers' => collect((array) session('recent_order_numbers', []))
                 ->push($order->order_number)
                 ->unique()
-                ->take(5)
+                ->take(-5)
                 ->values()
                 ->all(),
         ]);
@@ -127,14 +136,14 @@ class CheckoutController extends Controller
 
     public function success(Order $order)
     {
-        $order->load(['items', 'payments']);
+        $order->load(['items', 'payments' => fn ($query) => $query->latest()]);
 
         $allowed = auth()->check() && auth()->id() === $order->user_id
             || in_array($order->order_number, (array) session('recent_order_numbers', []), true);
 
         abort_unless($allowed, 404);
 
-        $payment = $order->payments()->latest()->first();
+        $payment = $order->payments->first();
 
         return view('store.checkout-success', compact('order', 'payment'));
     }

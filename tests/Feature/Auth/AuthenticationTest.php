@@ -4,6 +4,8 @@ namespace Tests\Feature\Auth;
 
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -36,6 +38,18 @@ class AuthenticationTest extends TestCase
             ->assertSee(__('auth_pages.no_account', locale: 'ar'))
             ->assertSee(__('auth_pages.create_account_now', locale: 'ar'))
             ->assertSee('href="'.route('register').'"', false);
+    }
+
+    public function test_login_password_toggle_renders_a_complete_accessible_label_expression(): void
+    {
+        $response = $this->get('/login')->assertOk();
+
+        $document = new DOMDocument;
+        @$document->loadHTML($response->getContent());
+        $xpath = new DOMXPath($document);
+        $button = $xpath->query('//button[@*[name()="x-bind:aria-label"]]')->item(0);
+
+        $this->assertSame("showPassword ? 'Hide password' : 'Show password'", $button?->getAttribute('x-bind:aria-label'));
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void

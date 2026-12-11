@@ -11,12 +11,7 @@ enum PaymentStatus: string
 
     public function label(): string
     {
-        return match ($this) {
-            self::Pending => 'Pending',
-            self::Success => 'Success',
-            self::Failed => 'Failed',
-            self::Cancelled => 'Cancelled',
-        };
+        return __('admin.payment_status_'.$this->value);
     }
 
     public function isFinal(): bool

@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ProductImage extends Model
 {
+    public const REFERENCE_PATH = 'supabase-reference';
+
     /** @use HasFactory<ProductImageFactory> */
     use HasFactory;
 
@@ -25,6 +27,7 @@ class ProductImage extends Model
         return $this->belongsTo(Product::class);
     }
 
+    /** @return HasOne<ProductImageContent, $this> */
     public function content(): HasOne
     {
         return $this->hasOne(ProductImageContent::class);
@@ -41,6 +44,11 @@ class ProductImage extends Model
         }
 
         return $this->path === 'database' ? route('product-images.show', $this) : media_url($this->path);
+    }
+
+    public function isIllustrative(): bool
+    {
+        return $this->path === self::REFERENCE_PATH;
     }
 
     public function getPathFilenameAttribute(): string

@@ -44,6 +44,9 @@ class InventoryService
      */
     public function assertSufficientStock(Purchasable $purchasable, int $quantity): void
     {
+        if ($purchasable->requiresQuote()) {
+            throw new InsufficientStockException(__('store.quote_required'));
+        }
         if ($quantity <= 0) {
             throw new InsufficientStockException($purchasable->purchasableName().' '.__('store.invalid_quantity'));
         }

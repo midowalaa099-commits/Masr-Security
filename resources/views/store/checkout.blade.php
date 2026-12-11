@@ -134,7 +134,7 @@
                         <li class="flex items-center gap-3">
                             <span class="block h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
                                 @if ($item->imageUrl)
-                                    <img src="{{ $item->imageUrl }}" alt="{{ $item->name }}" class="h-full w-full object-cover">
+                                    <x-store.image :src="$item->imageUrl" :alt="$item->name" width="96" height="96" sizes="64px" class="h-full w-full object-cover" />
                                 @endif
                             </span>
                             <div class="min-w-0 flex-1">

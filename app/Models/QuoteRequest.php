@@ -7,6 +7,9 @@ use Database\Factories\QuoteRequestFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property QuoteStatus $status
+ */
 class QuoteRequest extends Model
 {
     /** @use HasFactory<QuoteRequestFactory> */

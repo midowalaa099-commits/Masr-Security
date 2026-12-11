@@ -1,0 +1,12 @@
+@import "tailwindcss" source(none);
+@import "./theme.css";
+@source "../views/store";
+@source "../views/account";
+@source "../views/profile";
+@source "../views/components/*.blade.php";
+@source "../views/components/store";
+@source "../js/shop-catalog.js";
+@source "../js/store-navigation.js";
+@source "../js/company-profile.js";
+@source "../views/vendor/pagination";
+@source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views";

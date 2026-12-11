@@ -90,6 +90,11 @@ class StorefrontTest extends TestCase
         $this->get(route('products.show', $product))->assertOk()->assertSee($product->name_en);
     }
 
+    public function test_category_urls_with_non_numeric_identifiers_return_not_found(): void
+    {
+        $this->get(route('categories.show', ['category' => 'cables-connectors']))->assertNotFound();
+    }
+
     public function test_zero_private_stock_does_not_hide_a_product_or_expose_stock_status(): void
     {
         $product = Product::factory()->create(['stock_quantity' => 0]);

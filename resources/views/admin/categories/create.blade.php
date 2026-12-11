@@ -42,6 +42,28 @@
             </div>
         </div>
 
+        @php
+            $selectedBrandIds = old('brand_ids', []);
+            $selectedBrandIds = is_array($selectedBrandIds) ? $selectedBrandIds : [];
+        @endphp
+        <fieldset class="rounded-2xl border border-slate-200 p-4">
+            <legend class="px-2 text-sm font-semibold text-slate-700">{{ __('admin.brands') }}</legend>
+            <p id="category-brands-hint" class="mb-4 text-sm text-slate-500">{{ __('admin.category_brands_hint') }}</p>
+            <input type="hidden" name="brand_ids" value="">
+            <div class="flex flex-wrap gap-3" aria-describedby="category-brands-hint">
+                @foreach ($brands as $brand)
+                    <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700">
+                        <input type="checkbox" name="brand_ids[]" value="{{ $brand->id }}"
+                            @checked(in_array($brand->id, $selectedBrandIds))
+                            class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                        {{ $brand->name }}
+                    </label>
+                @endforeach
+            </div>
+            <x-input-error :messages="$errors->get('brand_ids')" class="mt-2" />
+            <x-input-error :messages="collect($errors->get('brand_ids.*'))->flatten()->all()" class="mt-2" />
+        </fieldset>
+
         <div>
             <x-input-label for="image" :value="__('admin.image')" />
             <input id="image" type="file" name="image" accept="image/*"

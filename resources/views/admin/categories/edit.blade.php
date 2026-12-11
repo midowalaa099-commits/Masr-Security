@@ -43,11 +43,33 @@
             </div>
         </div>
 
+        @php
+            $selectedBrandIds = old('brand_ids', $category->brands->modelKeys());
+            $selectedBrandIds = is_array($selectedBrandIds) ? $selectedBrandIds : [];
+        @endphp
+        <fieldset class="rounded-2xl border border-slate-200 p-4">
+            <legend class="px-2 text-sm font-semibold text-slate-700">{{ __('admin.brands') }}</legend>
+            <p id="category-brands-hint" class="mb-4 text-sm text-slate-500">{{ __('admin.category_brands_hint') }}</p>
+            <input type="hidden" name="brand_ids" value="">
+            <div class="flex flex-wrap gap-3" aria-describedby="category-brands-hint">
+                @foreach ($brands as $brand)
+                    <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700">
+                        <input type="checkbox" name="brand_ids[]" value="{{ $brand->id }}"
+                            @checked(in_array($brand->id, $selectedBrandIds))
+                            class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                        {{ $brand->name }}
+                    </label>
+                @endforeach
+            </div>
+            <x-input-error :messages="$errors->get('brand_ids')" class="mt-2" />
+            <x-input-error :messages="collect($errors->get('brand_ids.*'))->flatten()->all()" class="mt-2" />
+        </fieldset>
+
         <div>
             <x-input-label for="image" :value="__('admin.image')" />
             <div class="mt-1 flex items-center gap-4">
                 @if ($category->image)
-                    <img src="{{ media_url($category->image) }}" alt="{{ $category->trans('name') }}" class="h-16 w-16 rounded-xl border border-slate-200 object-cover">
+                    <x-store.image :src="media_url($category->image)" alt="{{ $category->trans('name') }}" class="h-16 w-16 rounded-xl border border-slate-200 object-cover" width="160" height="160" sizes="96px" />
                 @endif
                 <input id="image" type="file" name="image" accept="image/*"
                     class="block w-full rounded-lg border border-slate-300 text-sm text-slate-500 file:mr-3 file:rounded-l-lg file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-slate-700" />

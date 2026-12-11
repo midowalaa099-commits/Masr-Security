@@ -42,6 +42,10 @@ class AdminProductBrandController extends Controller
                 return false;
             }
 
+            if ($lockedBrand->categories()->exists()) {
+                return false;
+            }
+
             $this->audit->log('product_brand_deleted', $lockedBrand, oldValues: ['name' => $lockedBrand->name]);
             $lockedBrand->delete();
 

@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateQuoteStatusRequest;
 use App\Models\QuoteRequest;
 use App\Services\AuditLogger;
-use App\Services\SettingsService;
 use App\Support\SearchPattern;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +15,6 @@ class AdminQuoteController extends Controller
 {
     public function __construct(
         private readonly AuditLogger $audit,
-        private readonly SettingsService $settings,
     ) {}
 
     public function index(Request $request)

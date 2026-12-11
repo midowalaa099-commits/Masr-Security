@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Log;
  * Receives Paymob's HTTPS POST transaction callbacks.
  *
  * The route is exempt from CSRF (server-to-server) and always acknowledges
- * with 200 to avoid retries, but only *acts* when the HMAC signature is valid.
+ * with 200 for handled callbacks, but only acts when the HMAC signature is valid.
+ * Temporary processing failures return 503 so delivery can be retried.
  */
 class PaymobWebhookController
 {
@@ -41,9 +42,10 @@ class PaymobWebhookController
             ]);
         } catch (\Throwable $e) {
             Log::error('paymob.webhook.error', ['exception' => $e->getMessage()]);
+
+            return response()->json(['received' => false], 503);
         }
 
-        // Always acknowledge so Paymob stops retrying.
         return response()->json(['received' => true]);
     }
 }

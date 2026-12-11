@@ -8,15 +8,15 @@ class ProductController extends Controller
 {
     public function show(Product $product)
     {
-        abort_unless($product->isActive(), 404);
+        abort_unless($product->isVisibleToShoppers(), 404);
 
         $product->load(['images', 'specs', 'category']);
 
         $related = Product::query()
-            ->active()
+            ->visibleToShoppers()
             ->where('id', '!=', $product->id)
             ->where('category_id', $product->category_id)
-            ->with(['images', 'category'])
+            ->with(['images' => fn ($query) => $query->limit(1), 'category'])
             ->latest()
             ->limit(4)
             ->get();

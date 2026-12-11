@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\Product;
 use App\Models\User;
+use App\Services\AuditLogger;
 use App\Services\MediaStorage;
 use App\Services\ProductImageStorage;
 use Illuminate\Database\QueryException;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +21,140 @@ use Throwable;
 class ProductImageTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_multiple_uploads_are_persistent_and_reference_images_are_labeled(): void
+    {
+        Storage::fake('s3');
+        $product = Product::factory()->create();
+        $this->actingAs(User::factory()->admin()->create())->post(route('admin.products.images.store', $product), [
+            'images' => [UploadedFile::fake()->image('one.jpg'), UploadedFile::fake()->image('two.png')],
+            'illustrative' => true, 'source_url' => 'https://example.com/product',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(2, $product->images()->count());
+        $this->assertSame([0, 1], $product->images()->pluck('sort_order')->all());
+        $this->assertTrue($product->images()->firstOrFail()->isIllustrative());
+        $this->get(route('products.show', $product))->assertOk()->assertSee('Illustrative photo');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'product_photos_uploaded']);
+        foreach ($product->images as $image) {
+            Storage::disk('s3')->assertExists($image->storage_key);
+        }
+    }
+
+    public function test_upload_limit_counts_existing_photos_and_rechecks_after_each_upload(): void
+    {
+        Storage::fake('s3');
+        $product = Product::factory()->create();
+        $this->actingAs(User::factory()->admin()->create());
+        for ($index = 0; $index < 7; $index++) {
+            $product->images()->create(['path' => "existing-{$index}.jpg", 'sort_order' => $index]);
+        }
+        $this->post(route('admin.products.images.store', $product), ['images' => [UploadedFile::fake()->image('8.jpg'), UploadedFile::fake()->image('9.jpg')]])->assertSessionHasErrors('images');
+        $this->assertSame([], Storage::disk('s3')->allFiles());
+        $this->post(route('admin.products.images.store', $product), ['image' => UploadedFile::fake()->image('8.jpg')])->assertSessionHasNoErrors();
+        $this->post(route('admin.products.images.store', $product), ['image' => UploadedFile::fake()->image('9.jpg')])->assertSessionHasErrors('images');
+        $this->assertSame(8, $product->images()->count());
+    }
+
+    public function test_invalid_uploads_and_unprivileged_uploads_are_rejected(): void
+    {
+        Storage::fake('s3');
+        $product = Product::factory()->create();
+        $this->post(route('admin.products.images.store', $product), ['image' => UploadedFile::fake()->image('x.jpg')])->assertRedirect(route('login'));
+        $this->actingAs(User::factory()->create())->post(route('admin.products.images.store', $product), ['image' => UploadedFile::fake()->image('x.jpg')])->assertForbidden();
+        $this->actingAs(User::factory()->admin()->create())->post(route('admin.products.images.store', $product), ['images' => [UploadedFile::fake()->create('bad.pdf', 100, 'application/pdf')]])->assertSessionHasErrors('images.0');
+        $this->post(route('admin.products.images.store', $product), ['image' => UploadedFile::fake()->image('large.jpg')->size(3073)])->assertSessionHasErrors('image');
+        $this->post(route('admin.products.images.store', $product), ['image' => UploadedFile::fake()->image('x.jpg'), 'images' => [UploadedFile::fake()->image('y.jpg')]])->assertSessionHasErrors('image');
+        $this->assertDatabaseCount('product_images', 0);
+        $this->assertSame([], Storage::disk('s3')->allFiles());
+    }
+
+    public function test_reordering_requires_a_complete_unique_list_from_one_product(): void
+    {
+        $product = Product::factory()->create();
+        $one = $product->images()->create(['path' => 'one.jpg', 'sort_order' => 0]);
+        $two = $product->images()->create(['path' => 'two.jpg', 'sort_order' => 1]);
+        $other = Product::factory()->create()->images()->create(['path' => 'other.jpg', 'sort_order' => 7]);
+        $this->actingAs(User::factory()->admin()->create());
+        $this->postJson(route('admin.products.images.reorder'), ['product_id' => $product->id, 'ids' => [$two->id, $other->id]])->assertUnprocessable()->assertJsonValidationErrors('ids');
+        $this->postJson(route('admin.products.images.reorder'), ['product_id' => $product->id, 'ids' => [$one->id, $one->id]])->assertUnprocessable();
+        $this->postJson(route('admin.products.images.reorder'), ['product_id' => $product->id, 'ids' => [$one->id]])->assertUnprocessable();
+        $this->postJson(route('admin.products.images.reorder'), ['product_id' => $product->id, 'ids' => [$two->id, $one->id]])->assertOk()->assertJson(['ok' => true]);
+        $this->assertSame([$two->id, $one->id], $product->images()->pluck('id')->all());
+        $this->assertSame(7, $other->fresh()->sort_order);
+    }
+
+    public function test_edit_gallery_has_no_nested_forms_and_escapes_image_urls(): void
+    {
+        $product = Product::factory()->create();
+        $product->images()->create(['path' => "https://example.com/photo?name=O'Reilly&x=\"<script>alert(1)</script>", 'sort_order' => 0]);
+        $response = $this->actingAs(User::factory()->admin()->create())->get(route('admin.products.edit', $product))->assertOk();
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $response->getContent());
+        $html = $response->getContent();
+        $depth = 0;
+        preg_match_all('/<\/?form\b[^>]*>/i', $html, $matches);
+        foreach ($matches[0] as $tag) {
+            $depth += str_starts_with($tag, '</') ? -1 : 1;
+            $this->assertLessThanOrEqual(1, $depth);
+        }
+        $this->assertSame(0, $depth);
+        $response->assertSee('name="images[]" multiple', false);
+    }
+
+    public function test_deleting_a_reference_photo_removes_its_persistent_object(): void
+    {
+        Storage::fake('s3');
+        $product = Product::factory()->create();
+        $image = app(ProductImageStorage::class)->store($product, UploadedFile::fake()->image('reference.jpg'), illustrative: true);
+        $this->actingAs(User::factory()->admin()->create())->delete(route('admin.products.images.destroy', $image))->assertRedirect();
+        $this->assertDatabaseMissing('product_images', ['id' => $image->id]);
+        Storage::disk('s3')->assertMissing($image->storage_key);
+    }
+
+    public function test_failed_photo_audit_rolls_back_rows_and_removes_uploaded_objects(): void
+    {
+        Storage::fake('s3');
+        $product = Product::factory()->create();
+        $this->mock(AuditLogger::class)->shouldReceive('log')->once()->andThrow(new RuntimeException('Audit unavailable.'));
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('admin.products.images.store', $product), ['images' => [UploadedFile::fake()->image('one.jpg'), UploadedFile::fake()->image('two.jpg')]])
+            ->assertRedirect()->assertSessionHasErrors('images');
+        $this->assertDatabaseCount('product_images', 0);
+        $this->assertSame([], Storage::disk('s3')->allFiles());
+    }
+
+    public function test_upload_compensation_never_deletes_an_image_that_committed_successfully(): void
+    {
+        Storage::fake('s3');
+        $product = Product::factory()->create();
+        $storage = app(ProductImageStorage::class);
+        $image = $storage->store($product, UploadedFile::fake()->image('committed.jpg'));
+        $storage->discardUploads([$image]);
+        $this->assertDatabaseHas('product_images', ['id' => $image->id]);
+        Storage::disk('s3')->assertExists($image->storage_key);
+    }
+
+    public function test_failed_photo_delete_preserves_the_gallery_and_shows_a_recoverable_error(): void
+    {
+        $product = Product::factory()->create();
+        $image = $product->images()->create(['path' => 'supabase', 'storage_key' => 'supabase/products/one.jpg', 'sort_order' => 0]);
+        $this->mock(MediaStorage::class)->shouldReceive('delete')->once()->andThrow(new RuntimeException('Storage unavailable.'));
+        $this->actingAs(User::factory()->admin()->create())->delete(route('admin.products.images.destroy', $image))
+            ->assertRedirect()->assertSessionHasErrors('images');
+        $this->assertDatabaseHas('product_images', ['id' => $image->id]);
+    }
+
+    public function test_a_false_storage_delete_result_preserves_the_photo_and_shows_an_error(): void
+    {
+        $product = Product::factory()->create();
+        $image = $product->images()->create(['path' => 'supabase', 'storage_key' => 'supabase/products/one.jpg', 'sort_order' => 0]);
+        $disk = \Mockery::mock(FilesystemAdapter::class);
+        $disk->shouldReceive('deleteDirectory')->once()->andReturn(true);
+        $disk->shouldReceive('delete')->once()->with($image->storage_key)->andReturn(false);
+        Storage::shouldReceive('disk')->with('s3')->andReturn($disk);
+        $this->actingAs(User::factory()->admin()->create())->delete(route('admin.products.images.destroy', $image))
+            ->assertRedirect()->assertSessionHasErrors('images');
+        $this->assertDatabaseHas('product_images', ['id' => $image->id]);
+    }
 
     public function test_real_storefront_fallback_is_used_for_the_matching_product(): void
     {

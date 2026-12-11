@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Product;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -15,7 +16,10 @@ class ProductBrandMigrationTest extends TestCase
     {
         Product::factory()->create(['brand' => 'hIKVISION']);
 
-        Schema::drop('product_brands');
+        Schema::rename('product_brands', 'product_brands_before_upgrade');
+        Schema::table('product_brands_before_upgrade', function (Blueprint $table): void {
+            $table->renameIndex('product_brands_name_unique', 'product_brands_before_upgrade_name_unique');
+        });
 
         $migration = require database_path('migrations/2026_09_29_165640_create_product_brands_table.php');
         $migration->up();

@@ -26,7 +26,7 @@
                     </span>
                 </div>
                 <p class="mt-4 text-2xl font-extrabold text-slate-900">{{ $card['value'] }}</p>
-                <p class="mt-1 text-xs font-semibold uppercase tracking-wider text-slate-400">{{ $card['label'] }}</p>
+                <p class="mt-1 ui-eyebrow text-slate-400">{{ $card['label'] }}</p>
             </div>
         @endforeach
     </div>
