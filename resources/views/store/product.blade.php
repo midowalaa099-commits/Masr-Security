@@ -100,13 +100,16 @@
         </div>
 
         <!-- Specifications -->
-        @if ($product->specs->isNotEmpty())
+        {{-- Skip spec rows that only repeat the model number already shown in the nameplate. --}}
+        @php($specs = $product->specs->reject(fn ($spec) => filled($product->model_number) && strcasecmp(trim($spec->value()), trim($product->model_number)) === 0))
+        @if ($specs->isNotEmpty())
             <section class="mt-16">
                 <h2 class="text-xl font-semibold text-slate-900">{{ __('store.specifications') }}</h2>
                 <dl class="mt-4 grid gap-x-10 border-t border-slate-200 text-sm md:grid-cols-2">
-                    @foreach ($product->specs as $spec)
+                    @foreach ($specs as $spec)
                         <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 border-b border-slate-200 py-3">
-                            <dt class="text-slate-500">{{ $spec->spec_key }}</dt>
+                            {{-- Imported spec labels are English only; lang/*.json translates the known ones and passes others through. --}}
+                            <dt class="text-slate-500">{{ __($spec->spec_key) }}</dt>
                             <dd class="font-medium break-words text-slate-900">{{ $spec->value() }}</dd>
                         </div>
                     @endforeach
