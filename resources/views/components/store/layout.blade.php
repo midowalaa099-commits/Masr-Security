@@ -150,7 +150,7 @@
                     <button @click="closeMenu()" type="button" class="min-h-11 rounded-xl bg-slate-100 px-4 font-bold">{{ __('catalog.close') }} <span aria-hidden="true">×</span></button>
                 </div>
                 <nav class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-4">
-                    @foreach (['home' => 'home', 'shop' => 'shop', 'packages.index' => 'packages', 'about' => 'about', 'contact' => 'contact'] as $destination => $label)
+                    @foreach (['home' => 'home', 'shop' => 'shop', 'packages.index' => 'packages', 'system-builder' => 'system_builder', 'about' => 'about', 'contact' => 'contact'] as $destination => $label)
                         <a href="{{ route($destination) }}" class="flex min-h-12 items-center rounded-xl px-4 text-base font-bold {{ request()->routeIs($destination) ? 'bg-brand-50 text-brand-800' : 'text-slate-700 hover:bg-slate-50' }}">{{ __('store.'.$label) }}</a>
                     @endforeach
                     <a href="{{ route('quote.create') }}" class="flex min-h-12 items-center justify-center rounded-xl bg-brand-700 px-4 font-bold text-white">{{ __('store.quote') }}</a>

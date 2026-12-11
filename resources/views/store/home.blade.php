@@ -137,6 +137,22 @@
         </div>
     </section>
 
+    <!-- System builder -->
+    <section class="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
+        <a href="{{ route('system-builder') }}" class="ui-panel group flex flex-col items-start justify-between gap-4 p-6 transition hover:border-brand-300 hover:shadow-lg sm:flex-row sm:items-center">
+            <span class="flex items-center gap-4">
+                <span class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 group-hover:bg-brand-600 group-hover:text-white">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/></svg>
+                </span>
+                <span>
+                    <span class="block text-lg font-bold text-slate-900 group-hover:text-brand-700">{{ __('store.system_builder') }}</span>
+                    <span class="mt-0.5 block text-sm text-slate-500">{{ __('store.builder_cta_desc') }}</span>
+                </span>
+            </span>
+            <span class="text-sm font-semibold text-brand-700">{{ __('store.builder_submit') }} <span class="rtl:-scale-x-100 inline-block" aria-hidden="true">→</span></span>
+        </a>
+    </section>
+
     <!-- Featured packages -->
     @if ($featuredPackages->isNotEmpty())
         <section class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">

@@ -29,6 +29,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductImageController;
 use App\Http\Controllers\QuoteRequestController;
 use App\Http\Controllers\ShopController;
+use App\Http\Controllers\SystemBuilderController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 
@@ -50,6 +51,9 @@ Route::middleware('storefront')->group(function () {
 
     Route::get('/packages', [PackageController::class, 'index'])->name('packages.index');
     Route::get('/packages/{package}', [PackageController::class, 'show'])->name('packages.show');
+
+    Route::get('/system-builder', [SystemBuilderController::class, 'show'])->name('system-builder');
+    Route::post('/system-builder/cart', [SystemBuilderController::class, 'addToCart'])->name('system-builder.cart');
 
     Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
     Route::post('/cart/add', [CartController::class, 'add'])->name('cart.add');
