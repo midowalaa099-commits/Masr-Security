@@ -145,6 +145,8 @@ Route::prefix('admin')
 
         Route::get('pricing', [AdminBulkPricingController::class, 'index'])->name('pricing.index');
         Route::post('pricing', [AdminBulkPricingController::class, 'store'])->name('pricing.store');
+        Route::get('pricing/spreadsheet', [AdminBulkPricingController::class, 'exportSpreadsheet'])->name('pricing.spreadsheet.export');
+        Route::post('pricing/spreadsheet', [AdminBulkPricingController::class, 'importSpreadsheet'])->name('pricing.spreadsheet.import');
         Route::get('pricing/{batch}', [AdminBulkPricingController::class, 'show'])->whereNumber('batch')->name('pricing.show');
         Route::post('pricing/{batch}/apply', [AdminBulkPricingController::class, 'apply'])->whereNumber('batch')->name('pricing.apply');
         Route::post('pricing/{batch}/undo', [AdminBulkPricingController::class, 'undo'])->whereNumber('batch')->name('pricing.undo');

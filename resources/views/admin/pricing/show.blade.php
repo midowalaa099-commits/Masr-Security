@@ -1,6 +1,10 @@
 <x-admin.layout :title="__('pricing.title').' #'.$batch->id">
     <a href="{{ route('admin.pricing.index') }}" class="text-brand-700 underline">{{ __('pricing.title') }}</a>
-    <p class="my-4">{{ __('pricing.'.$options['scope']) }} · {{ __('pricing.'.$options['direction']) }} {{ $options['amount'] }} {{ $options['operation'] === 'percentage' ? '%' : 'EGP' }} · {{ __('pricing.'.$options['target']) }} · {{ __('pricing.rounding') }}: {{ __('pricing.'.$options['rounding']) }} {{ $options['precision'] ?? '' }}</p>
+    @if ($options['scope'] === 'spreadsheet')
+        <p class="my-4">{{ __('pricing.spreadsheet') }} · {{ $options['file_name'] }}</p>
+    @else
+        <p class="my-4">{{ __('pricing.'.$options['scope']) }} · {{ __('pricing.'.$options['direction']) }} {{ $options['amount'] }} {{ $options['operation'] === 'percentage' ? '%' : 'EGP' }} · {{ __('pricing.'.$options['target']) }} · {{ __('pricing.rounding') }}: {{ __('pricing.'.$options['rounding']) }} {{ $options['precision'] ?? '' }}</p>
+    @endif
     @if (isset($options['brand'])) <p>{{ $options['brand'] }}</p> @endif
     @if (isset($options['category_id'])) <p>{{ __('pricing.category') }} #{{ $options['category_id'] }}</p> @endif
     <p class="my-4 text-sm text-slate-600">{{ __('pricing.help') }}</p>
@@ -12,7 +16,37 @@
             <li>{{ __('pricing.'.$status) }}: <strong>{{ $total }}</strong></li>
         @endforeach
     </ul>
-    @if ($batch->status === 'preview' && now()->lessThanOrEqualTo($batch->expires_at) && ($counts['ready'] ?? 0) > 0)
+    @if (! empty($options['errors']))
+        <h2 class="mt-6 font-bold text-rose-700">{{ __('pricing.sheet_errors') }} ({{ count($options['errors']) }})</h2>
+        <ul class="my-2 list-disc ps-6 text-sm text-rose-700">
+            @foreach ($options['errors'] as $error)
+                <li>{{ __('pricing.row') }} {{ $error['row'] }} · {{ $error['sku'] ?: '—' }}: {{ $error['message'] }}</li>
+            @endforeach
+        </ul>
+    @endif
+    @if (! empty($options['new_products']))
+        <h2 class="mt-6 font-bold">{{ __('pricing.new_products') }} ({{ count($options['new_products']) }})</h2>
+        <p class="text-sm text-slate-600">{{ __('pricing.new_products_note') }}</p>
+        <div class="my-3 overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <table class="w-full text-start text-sm">
+                <thead><tr>
+                    <th class="p-3 text-start">{{ __('pricing.sku') }}</th>
+                    <th class="p-3 text-start">{{ __('pricing.name') }}</th>
+                    <th class="p-3 text-start">{{ __('pricing.after') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($options['new_products'] as $product)
+                        <tr class="border-t border-slate-100">
+                            <td class="p-3">{{ $product['sku'] }}</td>
+                            <td class="p-3">{{ $product['name_en'] }}<br>{{ $product['name_ar'] }}</td>
+                            <td class="p-3">{{ __('pricing.regular') }}: {{ $product['price'] }} EGP<br>{{ __('pricing.sale') }}: {{ $product['sale_price'] ?? '—' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+    @if ($batch->status === 'preview' && now()->lessThanOrEqualTo($batch->expires_at) && (($counts['ready'] ?? 0) > 0 || ! empty($options['new_products'])))
         <form method="POST" action="{{ route('admin.pricing.apply', $batch->id) }}" class="my-5 grid gap-3">
             @csrf
             <input type="hidden" name="token" value="{{ $batch->token }}">

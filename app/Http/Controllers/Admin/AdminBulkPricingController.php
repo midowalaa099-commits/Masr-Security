@@ -4,15 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ConfirmBulkPricingRequest;
+use App\Http\Requests\Admin\ImportProductSpreadsheetRequest;
 use App\Http\Requests\Admin\PreviewBulkPricingRequest;
 use App\Models\Category;
 use App\Models\Product;
 use App\Services\BulkPricingService;
 use App\Services\ProductOptions;
+use App\Services\ProductSpreadsheet;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AdminBulkPricingController extends Controller
 {
@@ -34,6 +37,22 @@ class AdminBulkPricingController extends Controller
     public function store(PreviewBulkPricingRequest $request): RedirectResponse
     {
         $id = $this->pricing->preview($request->validated(), $request->user()->id);
+
+        return redirect()->route('admin.pricing.show', $id);
+    }
+
+    public function exportSpreadsheet(ProductSpreadsheet $spreadsheet): BinaryFileResponse
+    {
+        $path = tempnam(sys_get_temp_dir(), 'prices');
+        $spreadsheet->export($path);
+
+        return response()->download($path, 'product-prices-'.now()->format('Y-m-d').'.xlsx')->deleteFileAfterSend();
+    }
+
+    public function importSpreadsheet(ImportProductSpreadsheetRequest $request, ProductSpreadsheet $spreadsheet): RedirectResponse
+    {
+        $file = $request->file('file');
+        $id = $this->pricing->preview($spreadsheet->read($file->getRealPath(), $file->getClientOriginalName()), $request->user()->id);
 
         return redirect()->route('admin.pricing.show', $id);
     }
