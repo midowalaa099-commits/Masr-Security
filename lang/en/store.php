@@ -181,4 +181,12 @@ return [
     'previous_page' => 'Previous page',
     'next_page' => 'Next page',
     'open_in_maps' => 'Open in Google Maps',
+    'open_photo' => 'Open photo',
+    'show_photo' => 'Show photo :number',
+    'photo_counter' => 'Photo :current of :total',
+    'zoom_in' => 'Zoom in',
+    'zoom_out' => 'Zoom out',
+    'close' => 'Close',
+    'previous_photo' => 'Previous',
+    'next_photo' => 'Next',
 ];

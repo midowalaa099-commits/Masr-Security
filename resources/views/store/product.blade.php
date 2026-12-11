@@ -14,16 +14,27 @@
 
         <div class="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-2">
             <!-- Gallery -->
-            @php($galleryImages = $product->images->map(fn ($image) => app(\App\Services\MediaVariants::class)->attributes($image->url, 960) + ['illustrative' => $image->isIllustrative()])->values())
-            <div x-data="{ active: 0, images: {{ Illuminate\Support\Js::from($galleryImages) }} }">
+            @php
+                $variants = app(\App\Services\MediaVariants::class);
+                $galleryImages = $product->images->map(fn ($image) => $variants->attributes($image->url, 960) + ['full' => $image->url, 'illustrative' => $image->isIllustrative()])->values();
+                // Products without uploaded photos can still have a fallback image; it gets the same viewer.
+                if ($galleryImages->isEmpty() && $product->firstImageUrl()) {
+                    $galleryImages = collect([$variants->attributes($product->firstImageUrl(), 960) + ['full' => $product->firstImageUrl(), 'illustrative' => $product->firstImageIsIllustrative()]]);
+                }
+                $firstSource = $product->images->first()?->url ?? $product->firstImageUrl();
+            @endphp
+            @php($isRtl = app()->getLocale() === 'ar')
+            <div x-data="productPhotoViewer({{ Illuminate\Support\Js::from($galleryImages) }}, {{ Illuminate\Support\Js::from(__('store.photo_counter')) }})">
                 <div class="overflow-hidden rounded-md border border-slate-200 bg-white">
-                    @if ($product->images->isNotEmpty())
-                        <x-store.image :src="$product->images->first()->url" x-bind:src="images[active].src" x-bind:srcset="images[active].srcset" x-bind:width="images[active].width" x-bind:height="images[active].height" sizes="(min-width: 1024px) 50vw, 100vw" :alt="$product->trans('name')"
-                            :priority="true" class="aspect-[4/3] w-full object-contain" />
-                        <p x-cloak x-show="images[active].illustrative" class="px-4 py-2 text-sm text-slate-600">{{ __('store.illustrative_photo') }}</p>
-                    @elseif ($product->firstImageUrl())
-                        <x-store.image :src="$product->firstImageUrl()" :alt="$product->trans('name')"
-                            class="aspect-[4/3] w-full object-contain" />
+                    @if ($galleryImages->isNotEmpty())
+                        <button type="button" @click="open($el)" class="group relative block w-full cursor-zoom-in" aria-label="{{ __('store.open_photo') }}">
+                            <x-store.image :src="$firstSource" x-bind:src="image.src" x-bind:srcset="image.srcset" x-bind:width="image.width" x-bind:height="image.height" sizes="(min-width: 1024px) 50vw, 100vw" :alt="$product->trans('name')"
+                                :priority="true" class="aspect-[4/3] w-full object-contain" />
+                            <span class="pointer-events-none absolute bottom-3 end-3 inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white/90 text-slate-700 group-hover:text-brand-700" aria-hidden="true">
+                                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607ZM10.5 7.5v6m3-3h-6" /></svg>
+                            </span>
+                        </button>
+                        <p x-cloak x-show="image.illustrative" class="px-4 py-2 text-sm text-slate-600">{{ __('store.illustrative_photo') }}</p>
                     @else
                         <div class="flex aspect-[4/3] w-full items-center justify-center bg-slate-100 text-slate-300">
                             <svg class="h-20 w-20" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
@@ -34,11 +45,47 @@
                 @if ($product->images->count() > 1)
                     <div class="mt-4 grid grid-cols-5 gap-3">
                         @foreach ($product->images as $index => $image)
-                            <x-store.image :src="$image->url" width="160" height="120" sizes="20vw" @click="active = {{ $index }}" :alt="$product->trans('name')"
-                                :class="active === {{ $index }} ? 'border-brand-600' : 'border-transparent hover:border-slate-300'"
-                                class="cursor-pointer rounded-lg border-2 object-cover transition aspect-[4/3]" />
+                            <button type="button" @click="active = {{ $index }}" :aria-current="active === {{ $index }}"
+                                aria-label="{{ __('store.show_photo', ['number' => $index + 1]) }}"
+                                :class="active === {{ $index }} ? 'border-brand-600' : 'border-slate-200 hover:border-slate-400'"
+                                class="overflow-hidden rounded-md border-2 bg-white p-1 transition-colors">
+                                <x-store.image :src="$image->url" width="160" height="120" sizes="20vw" alt="" class="aspect-[4/3] w-full object-contain" />
+                            </button>
                         @endforeach
                     </div>
+                @endif
+
+                @if ($galleryImages->isNotEmpty())
+                    {{-- Full-screen viewer. Clicking the photo zooms to 2x around that point; scrolling pans. --}}
+                    <dialog x-ref="viewer" @close="onClose()" @click="if ($event.target === $el) close()"
+                        @if ($product->images->count() > 1)
+                            @keydown.right.prevent="move({{ $isRtl ? '-1' : '1' }})" @keydown.left.prevent="move({{ $isRtl ? '1' : '-1' }})"
+                        @endif
+                        aria-label="{{ $product->trans('name') }}"
+                        class="fixed inset-0 m-auto h-[92dvh] max-h-[92dvh] w-[96vw] max-w-6xl rounded-lg bg-white p-0 text-slate-900 backdrop:bg-navy-950/85">
+                        <div class="flex h-full flex-col">
+                            <div class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+                                <p class="min-w-0 truncate text-sm font-semibold">{{ $product->trans('name') }}</p>
+                                <div class="flex shrink-0 items-center gap-2">
+                                    <button type="button" @click="toggleZoom()" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50"
+                                        x-text="zoomed ? {{ Illuminate\Support\Js::from(__('store.zoom_out')) }} : {{ Illuminate\Support\Js::from(__('store.zoom_in')) }}">{{ __('store.zoom_in') }}</button>
+                                    <button type="button" @click="close()" autofocus class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">{{ __('store.close') }}</button>
+                                </div>
+                            </div>
+                            {{-- dir="ltr" keeps scrollLeft maths the same in Arabic. --}}
+                            <div x-ref="stage" dir="ltr" class="min-h-0 flex-1 overflow-auto" :class="zoomed ? 'cursor-zoom-out' : 'cursor-zoom-in flex items-center justify-center'">
+                                <img x-ref="photo" :src="image.full" :alt="{{ Illuminate\Support\Js::from($product->trans('name')) }}" @click="toggleZoom($event)" draggable="false"
+                                    :class="zoomed ? 'w-[200%] max-w-none' : 'max-h-full max-w-full object-contain'" class="block select-none">
+                            </div>
+                            @if ($product->images->count() > 1)
+                                <div class="grid shrink-0 grid-cols-[auto_1fr_auto] items-center gap-2 border-t border-slate-200 px-4 py-3">
+                                    <button type="button" @click="move(-1)" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">{{ __('store.previous_photo') }}</button>
+                                    <p class="text-center text-sm text-slate-500 tabular-nums" x-text="counter" aria-live="polite"></p>
+                                    <button type="button" @click="move(1)" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">{{ __('store.next_photo') }}</button>
+                                </div>
+                            @endif
+                        </div>
+                    </dialog>
                 @endif
             </div>
 

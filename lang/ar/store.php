@@ -181,4 +181,12 @@ return [
     'previous_page' => 'الصفحة السابقة',
     'next_page' => 'الصفحة التالية',
     'open_in_maps' => 'افتح الموقع في خرائط جوجل',
+    'open_photo' => 'فتح الصورة',
+    'show_photo' => 'عرض الصورة :number',
+    'photo_counter' => 'صورة :current من :total',
+    'zoom_in' => 'تكبير',
+    'zoom_out' => 'تصغير',
+    'close' => 'إغلاق',
+    'previous_photo' => 'السابقة',
+    'next_photo' => 'التالية',
 ];

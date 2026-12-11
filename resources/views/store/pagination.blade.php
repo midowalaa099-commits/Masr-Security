@@ -7,10 +7,7 @@
         $arrowPath = 'M15.75 19.5 8.25 12l7.5-7.5';
     @endphp
 
-    <nav role="navigation" aria-label="{{ __('store.pagination') }}" class="flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
-        <p class="text-sm text-slate-600 tabular-nums">
-            {{ __('store.pagination_summary', ['from' => number_format($paginator->firstItem()), 'to' => number_format($paginator->lastItem()), 'total' => number_format($paginator->total())]) }}
-        </p>
+    <nav role="navigation" aria-label="{{ __('store.pagination') }}" class="flex flex-col items-center gap-3">
 
         <div class="flex items-center gap-1.5">
             @if ($paginator->onFirstPage())
@@ -54,5 +51,9 @@
                 </span>
             @endif
         </div>
+
+        <p class="text-sm text-slate-500 tabular-nums">
+            {{ __('store.pagination_summary', ['from' => number_format($paginator->firstItem()), 'to' => number_format($paginator->lastItem()), 'total' => number_format($paginator->total())]) }}
+        </p>
     </nav>
 @endif

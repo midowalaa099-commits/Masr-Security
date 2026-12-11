@@ -138,7 +138,27 @@ class StorefrontTest extends TestCase
             ->assertOk()
             ->assertSee('عرض 1–12 من 13')
             ->assertDontSee('Showing 1 to 12')
-            ->assertSee('https://www.google.com/maps/search/?api=1&query=Masr+Security%2C+Sidi+Gaber%2C+Alexandria', false);
+            ->assertSee('https://www.google.com/maps/search/?api=1&amp;query=Masr+Security%2C+Sidi+Gaber%2C+Alexandria', false);
+
+        $this->get(route('contact'))
+            ->assertOk()
+            ->assertSee('href="https://www.google.com/maps/search/?api=1&amp;query=Masr+Security%2C+Sidi+Gaber%2C+Alexandria"', false);
+    }
+
+    public function test_product_with_several_photos_shows_thumbnails_and_a_zoomable_viewer(): void
+    {
+        $product = Product::factory()->create();
+        foreach (['front.jpg', 'side.jpg', 'back.jpg'] as $order => $path) {
+            $product->images()->create(['path' => $path, 'sort_order' => $order]);
+        }
+
+        $this->get(route('products.show', $product))
+            ->assertOk()
+            ->assertSee('aria-label="Open photo"', false)
+            ->assertSee('aria-label="Show photo 3"', false)
+            ->assertSee('<dialog x-ref="viewer"', false)
+            ->assertSee('Zoom in')
+            ->assertSee('Photo :current of :total');
     }
 
     public function test_package_listing_and_detail_pages_render(): void
