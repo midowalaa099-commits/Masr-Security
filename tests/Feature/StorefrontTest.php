@@ -64,9 +64,9 @@ class StorefrontTest extends TestCase
             ->assertSee('Skip to content')
             ->assertSee('aria-label="Navigation"', false)
             ->assertSee('All rights reserved.')
-            ->assertSee('100%')
-            ->assertSee('24 months')
-            ->assertSee('Nationwide');
+            ->assertSee('100% original products')
+            ->assertSee('24-month warranty')
+            ->assertSee('Delivery to every governorate');
 
         $this->withSession(['locale' => 'ar'])
             ->get(route('home'))

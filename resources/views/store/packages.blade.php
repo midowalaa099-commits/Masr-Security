@@ -1,14 +1,12 @@
 <x-store.layout>
 
-    <section class="relative isolate overflow-hidden bg-navy-950">
-        <div class="absolute -end-16 -top-28 -z-10 h-80 w-80 rounded-full bg-brand-500/20 blur-3xl" aria-hidden="true"></div>
+    <section class="bg-navy-950">
         <div class="mx-auto flex max-w-7xl items-end justify-between gap-4 px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
             <div>
-                <span class="ui-eyebrow text-brand-300">{{ __('store.shop') }}</span>
-                <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{{ __('store.featured_packages') }}</h1>
-                <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">{{ __('store.packages_desc') }}</p>
+                <h1 class="text-3xl font-semibold text-white sm:text-4xl">{{ __('store.featured_packages') }}</h1>
+                <p class="mt-3 max-w-[60ch] text-sm leading-relaxed text-slate-300 sm:text-base">{{ __('store.packages_desc') }}</p>
             </div>
-            <a href="{{ route('shop') }}" class="hidden shrink-0 rounded-xl border border-white/20 bg-white/5 px-4 py-3 text-sm font-bold text-white transition hover:bg-white/10 sm:inline-flex">{{ __('store.shop_now') }}</a>
+            <a href="{{ route('shop') }}" class="hidden shrink-0 rounded-lg border border-white/25 px-4 py-3 text-sm font-semibold text-white transition-colors hover:border-white/60 sm:inline-flex">{{ __('store.shop_now') }}</a>
         </div>
     </section>
 

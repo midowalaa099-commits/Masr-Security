@@ -15,6 +15,17 @@
   --color-brand-950: #0b1631;
 
   --color-navy-950: #081324;
+
+  /* Readex Pro covers Arabic and Latin in one design, so both locales share a voice. */
+  --font-sans: "Readex Pro", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+
+  --animate-rec-blink: rec-blink 1.4s step-end infinite;
+
+  @keyframes rec-blink {
+    50% {
+      opacity: 0;
+    }
+  }
 }
 
 body {

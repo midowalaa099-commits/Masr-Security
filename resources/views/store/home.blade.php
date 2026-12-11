@@ -1,77 +1,69 @@
 <x-store.layout>
 
     <!-- Hero -->
-    <section class="relative isolate overflow-hidden bg-navy-950">
-        <div class="absolute inset-0" aria-hidden="true">
-            <div class="absolute -start-32 -top-32 h-96 w-96 rounded-full bg-brand-600/20 blur-3xl"></div>
-            <div class="absolute -end-24 bottom-0 h-80 w-80 rounded-full bg-brand-500/15 blur-3xl"></div>
-            <svg class="absolute inset-0 h-full w-full text-white/[0.025]" fill="none" stroke="currentColor" stroke-width="1">
-                <pattern id="hero-grid" x="0" y="0" width="48" height="48" patternUnits="userSpaceOnUse">
-                    <path d="M48 0H0v48" />
-                </pattern>
-                <rect width="100%" height="100%" fill="url(#hero-grid)" />
-            </svg>
-        </div>
-
-        <div class="relative mx-auto grid max-w-[96rem] items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:gap-12 lg:px-8 lg:py-20 xl:px-16">
+    @php
+        $heroImage = setting('hero_image') ? media_url(setting('hero_image')) : $featuredProducts->first()?->firstImageUrl();
+        $heroIsBanner = (bool) setting('hero_image');
+    @endphp
+    <section class="bg-navy-950">
+        <div @class([
+            'mx-auto grid max-w-[96rem] items-center gap-10 px-4 py-12 sm:px-6 lg:gap-14 lg:px-8 lg:py-20 xl:px-16',
+            'lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' => $heroImage,
+        ])>
             <div class="min-w-0">
-                <h1 class="max-w-2xl text-4xl font-extrabold leading-[1.12] tracking-tight text-white sm:text-5xl 2xl:text-6xl">
+                <h1 class="max-w-[16ch] text-4xl leading-[1.1] font-semibold text-white sm:text-5xl 2xl:text-6xl [&:lang(ar)]:leading-[1.35]">
                     {{ setting('hero_title_'.app()->getLocale()) ?: 'Professional Security Solutions' }}
                 </h1>
-                <p class="mt-6 max-w-lg text-base leading-relaxed text-slate-300 sm:text-lg">
-                    {{ setting('hero_subtitle_'.app()->getLocale()) }}
-                </p>
+                @if (setting('hero_subtitle_'.app()->getLocale()))
+                    <p class="mt-6 max-w-[52ch] text-base leading-relaxed text-slate-300 sm:text-lg">
+                        {{ setting('hero_subtitle_'.app()->getLocale()) }}
+                    </p>
+                @endif
 
                 <div class="mt-8 flex flex-wrap gap-3">
-                    <a href="{{ route('shop') }}" class="inline-flex min-h-13 grow items-center justify-center gap-3 rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-brand-500/20 transition hover:-translate-y-0.5 hover:bg-brand-600 sm:grow-0">
+                    <a href="{{ route('shop') }}" class="inline-flex min-h-12 grow items-center justify-center rounded-lg bg-brand-500 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-400 sm:grow-0">
                         {{ __('store.shop_now') }}
-                        <svg class="h-4 w-4 rtl:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
                     </a>
-                    <a href="{{ route('packages.index') }}" class="inline-flex min-h-13 grow items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/5 px-6 py-3 text-sm font-bold text-white transition hover:border-white/50 hover:bg-white/10 sm:grow-0">
+                    <a href="{{ route('packages.index') }}" class="inline-flex min-h-12 grow items-center justify-center rounded-lg border border-white/25 px-6 py-3 text-sm font-semibold text-white transition-colors hover:border-white/60 sm:grow-0">
                         {{ __('store.packages') }}
                     </a>
                 </div>
 
-                <dl class="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-white/15 pt-6">
-                    <div>
-                        <dt class="text-[clamp(0.875rem,4.5vw,1.125rem)] font-extrabold text-white sm:text-2xl">{{ __('store.stat_original_value') }}</dt>
-                        <dd class="mt-1 text-xs text-slate-400">{{ __('store.stat_original') }}</dd>
-                    </div>
-                    <div class="sm:border-s sm:border-white/15 sm:ps-4">
-                        <dt class="text-[clamp(0.875rem,4.5vw,1.125rem)] font-extrabold text-white sm:text-2xl">{{ __('store.stat_warranty_value') }}</dt>
-                        <dd class="mt-1 text-xs text-slate-400">{{ __('store.stat_warranty') }}</dd>
-                    </div>
-                    <div class="sm:border-s sm:border-white/15 sm:ps-4">
-                        <dt class="text-[clamp(0.875rem,4.5vw,1.125rem)] font-extrabold text-white sm:text-2xl">{{ __('store.stat_delivery_value') }}</dt>
-                        <dd class="mt-1 text-xs text-slate-400">{{ __('store.stat_delivery') }}</dd>
-                    </div>
-                </dl>
+                <ul class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-300">
+                    @foreach (['hero_fact_original', 'hero_fact_warranty', 'hero_fact_delivery'] as $fact)
+                        <li class="flex items-center gap-2">
+                            <svg class="h-4 w-4 shrink-0 text-brand-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+                            {{ __('store.'.$fact) }}
+                        </li>
+                    @endforeach
+                </ul>
             </div>
 
-            <div class="min-w-0">
-                @if (setting('hero_image'))
-                    <div class="relative isolate mx-auto w-full">
-                        <div class="absolute -inset-4 -z-10 rounded-full bg-brand-500/20 blur-3xl" aria-hidden="true"></div>
-                        <div class="rounded-2xl border border-brand-300/25 bg-gradient-to-br from-white/10 to-white/[0.02] p-1.5 shadow-2xl shadow-black/30 sm:rounded-3xl sm:p-2">
-                            <x-store.image :src="media_url(setting('hero_image'))" width="1440" height="533" sizes="(min-width: 1024px) 50vw, 100vw" :alt="setting('hero_title_'.app()->getLocale())" class="block h-auto w-full rounded-xl object-contain sm:rounded-2xl" :priority="true" />
-                        </div>
+            @if ($heroImage)
+                {{-- The image sits in a camera-monitor channel: the readout bars stay outside it so uploaded banners are never covered. --}}
+                <figure class="min-w-0 overflow-hidden rounded-sm bg-black ring-1 ring-white/10" dir="ltr">
+                    <div class="flex items-center justify-between px-3 py-2 text-[0.6875rem] font-medium tabular-nums text-slate-300 sm:text-xs" aria-hidden="true">
+                        <span>CH01</span>
+                        <span class="flex items-center gap-1.5 text-white">
+                            <span class="h-2 w-2 animate-rec-blink rounded-full bg-red-500"></span>REC
+                        </span>
                     </div>
-                @elseif (($featuredProducts ?? null) && $featuredProducts->first()?->firstImageUrl())
-                    <div class="relative mx-auto hidden max-w-md rotate-2 rounded-3xl border border-white/10 bg-white/5 p-3 shadow-2xl backdrop-blur lg:block">
-                        <x-store.image :src="$featuredProducts->first()->firstImageUrl()" :alt="$featuredProducts->first()->trans('name')"
-                            class="aspect-[4/3] w-full rounded-2xl object-cover" />
-                        <div class="absolute -bottom-4 -start-4 rounded-2xl bg-white px-4 py-3 shadow-xl">
-                            <span class="block text-xs text-slate-400">{{ $featuredProducts->first()->trans('name') }}</span>
-                            <span class="text-lg font-extrabold text-brand-800">{{ money($featuredProducts->first()->displayPrice()) }}</span>
-                        </div>
+
+                    <x-store.image :src="$heroImage" :priority="true"
+                        :alt="setting('hero_title_'.app()->getLocale()) ?: setting('company_name')"
+                        :width="$heroIsBanner ? 1440 : 960" :height="$heroIsBanner ? 533 : 720"
+                        sizes="(min-width: 1024px) 55vw, 100vw"
+                        :class="\Illuminate\Support\Arr::toCssClasses([
+                            'block w-full',
+                            'h-auto object-contain' => $heroIsBanner,
+                            'aspect-[4/3] object-cover' => ! $heroIsBanner,
+                        ])" />
+
+                    <div class="px-3 py-2 text-[0.6875rem] font-medium tabular-nums text-slate-300 sm:text-xs" aria-hidden="true">
+                        <span data-camera-clock>{{ now('Africa/Cairo')->format('Y-m-d H:i:s') }}</span>
                     </div>
-                @else
-                    <div class="relative mx-auto hidden max-w-md rounded-3xl border border-white/10 bg-gradient-to-br from-brand-600/30 to-brand-900/40 p-8 backdrop-blur lg:block">
-                        <svg class="mx-auto h-32 w-32 text-white/60" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" /></svg>
-                        <p class="mt-4 text-center text-sm text-slate-300">{{ __('store.hero_tagline') }}</p>
-                    </div>
-                @endif
-            </div>
+                </figure>
+            @endif
         </div>
     </section>
 

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <x-favicon />
+    <x-fonts />
     <title>{{ isset($title) ? $title.' — '.setting('company_name') : setting('company_name') }}</title>
     <meta name="description" content="{{ __('company.short_intro') }}">
     @vite(['resources/css/store.css', 'resources/js/store.js'])
