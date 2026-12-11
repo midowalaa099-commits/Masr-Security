@@ -79,7 +79,7 @@
                                 <span class="text-sm font-medium text-slate-600">{{ __('store.builder_total') }}</span>
                                 <span class="text-2xl font-semibold text-brand-800 tabular-nums">{{ money($recommendation['total']) }}</span>
                             </div>
-                            <p class="text-xs text-slate-500">{{ __('store.builder_storage_note') }} {{ __('store.free_shipping') }}</p>
+                            <p class="text-xs text-slate-500">@unless (in_array('drive_small', $recommendation['missing'], true)){{ __('store.builder_storage_note') }} @endunless{{ __('store.free_shipping') }}</p>
                             <form method="POST" action="{{ route('system-builder.cart') }}">
                                 @csrf
                                 <input type="hidden" name="cameras" value="{{ $input['cameras'] }}">
