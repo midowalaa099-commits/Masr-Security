@@ -170,4 +170,8 @@ return [
     'quote_required' => 'هذا المنتج يحتاج إلى عرض سعر ولا يمكن شراؤه عبر المتجر. يرجى طلب عرض سعر.',
     'quote_for' => 'أرغب في عرض سعر لـ :name (:code).',
     'illustrative_photo' => 'صورة توضيحية',
+    'order_summary' => 'ملخص الطلب',
+    'price_each' => ':price للقطعة',
+    'savings_per_unit' => 'توفر :amount في كل قطعة',
+    'secure_checkout' => 'نستخدم بياناتك لتوصيل هذا الطلب فقط.',
 ];

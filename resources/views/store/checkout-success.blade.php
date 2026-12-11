@@ -9,7 +9,7 @@
             $pending = $payment && ! $payment->status->isFinal();
         @endphp
 
-        <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <div class="overflow-hidden rounded-lg border border-slate-200 bg-white">
             <div class="px-6 py-10 text-center sm:px-12">
                 @if ($confirmed)
                     <span class="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
@@ -25,7 +25,7 @@
                     </span>
                 @endif
 
-                <h1 class="mt-5 text-2xl font-bold text-slate-900">
+                <h1 class="mt-5 text-2xl font-semibold text-slate-900 sm:text-3xl">
                     {{ $confirmed ? __('store.order_success_title') : ($pending ? __('payments.payment_pending') : __('store.order_failed_text')) }}
                 </h1>
 
@@ -33,9 +33,9 @@
                     <p class="mx-auto mt-3 max-w-md text-sm text-slate-500">{{ __('payments.cash_on_delivery_confirmed') }}</p>
                 @endif
 
-                <div class="mt-4 inline-flex items-center gap-2 rounded-full bg-slate-100 px-4 py-2 text-sm text-slate-600">
+                <div class="mt-5 inline-flex items-center gap-2 rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600">
                     {{ __('store.order_number') }}
-                    <span class="font-mono font-bold text-slate-900" dir="ltr">{{ $order->order_number }}</span>
+                    <span class="font-semibold text-slate-900 tabular-nums" dir="ltr">{{ $order->order_number }}</span>
                 </div>
 
                 @if (! $confirmed && ! $pending)
@@ -45,15 +45,15 @@
 
             <!-- Order summary -->
             <div class="border-t border-slate-100 px-6 py-6 sm:px-12">
-                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">{{ __('store.cart') }}</h2>
+                <h2 class="text-lg font-semibold text-slate-900">{{ __('store.order_summary') }}</h2>
                 <ul class="mt-4 space-y-3">
                     @foreach ($order->items as $item)
                         <li class="flex items-center justify-between gap-4 text-sm">
                             <span class="min-w-0 flex-1 truncate text-slate-700">
                                 <span class="font-semibold text-slate-900">{{ $item->name_snapshot }}</span>
-                                <span class="text-slate-400"> × {{ $item->quantity }}</span>
+                                <span class="text-slate-500 tabular-nums"> × {{ $item->quantity }}</span>
                             </span>
-                            <span class="font-semibold text-slate-900">{{ money($item->line_total) }}</span>
+                            <span class="font-medium text-slate-900 tabular-nums">{{ money($item->line_total) }}</span>
                         </li>
                     @endforeach
                 </ul>
@@ -61,28 +61,28 @@
                 <dl class="mt-5 space-y-2 border-t border-slate-100 pt-5 text-sm">
                     <div class="flex items-center justify-between">
                         <dt class="text-slate-500">{{ __('store.subtotal') }}</dt>
-                        <dd class="font-semibold text-slate-900">{{ money($order->subtotal) }}</dd>
+                        <dd class="font-medium text-slate-900 tabular-nums">{{ money($order->subtotal) }}</dd>
                     </div>
                     <div class="flex items-center justify-between">
                         <dt class="text-slate-500">{{ __('store.shipping') }}</dt>
-                        <dd class="font-semibold text-slate-900">{{ (float) $order->shipping_fee > 0 ? money($order->shipping_fee) : __('store.free') }}</dd>
+                        <dd class="font-medium text-slate-900 tabular-nums">{{ (float) $order->shipping_fee > 0 ? money($order->shipping_fee) : __('store.free') }}</dd>
                     </div>
                     <div class="flex items-center justify-between border-t border-slate-100 pt-3">
-                        <dt class="text-base font-bold text-slate-900">{{ __('store.total') }}</dt>
-                        <dd class="text-xl font-extrabold text-brand-800">{{ money($order->total) }}</dd>
+                        <dt class="text-base font-semibold text-slate-900">{{ __('store.total') }}</dt>
+                        <dd class="text-xl font-semibold text-brand-800 tabular-nums">{{ money($order->total) }}</dd>
                     </div>
                 </dl>
             </div>
 
             <div class="flex flex-col items-center gap-3 border-t border-slate-100 bg-slate-50 px-6 py-6 sm:flex-row sm:justify-center">
-                <a href="{{ route('home') }}" class="inline-flex w-full items-center justify-center rounded-xl bg-brand-700 px-6 py-3 text-sm font-bold text-white transition hover:bg-brand-800 sm:w-auto">
+                <a href="{{ route('home') }}" class="inline-flex w-full items-center justify-center rounded-lg bg-brand-700 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-800 sm:w-auto">
                     {{ __('store.back_to_home') }}
                 </a>
-                <a href="{{ route('shop') }}" class="inline-flex w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-100 sm:w-auto">
+                <a href="{{ route('shop') }}" class="inline-flex w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 sm:w-auto">
                     {{ __('store.continue_shopping') }}
                 </a>
                 @auth
-                    <a href="{{ route('account.orders.show', $order) }}" class="inline-flex w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-100 sm:w-auto">
+                    <a href="{{ route('account.orders.show', $order) }}" class="inline-flex w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 sm:w-auto">
                         {{ __('store.track_order') }}
                     </a>
                 @endauth

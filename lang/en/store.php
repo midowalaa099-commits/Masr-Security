@@ -170,4 +170,8 @@ return [
     'quote_required' => 'This item requires a quote and cannot be purchased online. Please request a quote.',
     'quote_for' => 'Please send me a quote for :name (:code).',
     'illustrative_photo' => 'Illustrative photo',
+    'order_summary' => 'Order summary',
+    'price_each' => ':price each',
+    'savings_per_unit' => 'You save :amount on each',
+    'secure_checkout' => 'Your details are only used to deliver this order.',
 ];
