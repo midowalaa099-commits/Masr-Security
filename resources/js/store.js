@@ -24,6 +24,9 @@ async function initialize() {
     if (document.querySelector('[x-data^="companyProfile("]')) {
         modules.push(import('./company-profile').then(({ companyProfile }) => Alpine.data('companyProfile', companyProfile)));
     }
+    if (document.querySelector('[x-data^="productPhotoViewer("]')) {
+        modules.push(import('./product-photo-viewer').then(({ productPhotoViewer }) => Alpine.data('productPhotoViewer', productPhotoViewer)));
+    }
     await Promise.all(modules);
     Alpine.start();
 }

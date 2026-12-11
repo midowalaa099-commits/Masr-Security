@@ -24,7 +24,7 @@
             </div>
 
             <div class="mt-8">
-                {{ $packages->links() }}
+                {{ $packages->links('store.pagination') }}
             </div>
         @endif
     </div>

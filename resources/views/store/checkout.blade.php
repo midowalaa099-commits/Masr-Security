@@ -2,9 +2,8 @@
 
     <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div>
-            <span class="ui-eyebrow">{{ __('store.cart') }}</span>
-            <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">{{ __('store.checkout') }}</h1>
-            <p class="mt-2 text-sm text-slate-500">{{ __('store.guest_note') }}</p>
+            <h1 class="text-3xl font-semibold text-slate-900 sm:text-4xl">{{ __('store.checkout') }}</h1>
+            <p class="mt-2 max-w-[60ch] text-sm text-slate-600">{{ __('store.guest_note') }}</p>
         </div>
 
         <form method="POST" action="{{ route('checkout.store') }}" x-data="{ method: '{{ old('payment_method', 'cash_on_delivery') }}' }" class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_400px]">
@@ -13,8 +12,8 @@
             <div class="space-y-6">
                 <!-- Contact -->
                 <section class="ui-panel p-6">
-                    <h2 class="flex items-center gap-2 text-base font-bold text-slate-900">
-                        <span class="flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">1</span>
+                    <h2 class="flex items-center gap-3 text-lg font-semibold text-slate-900">
+                        <span class="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 text-sm font-medium text-slate-600 tabular-nums">1</span>
                         {{ __('store.contact') }}
                     </h2>
 
@@ -42,8 +41,8 @@
 
                 <!-- Delivery -->
                 <section class="ui-panel p-6">
-                    <h2 class="flex items-center gap-2 text-base font-bold text-slate-900">
-                        <span class="flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">2</span>
+                    <h2 class="flex items-center gap-3 text-lg font-semibold text-slate-900">
+                        <span class="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 text-sm font-medium text-slate-600 tabular-nums">2</span>
                         {{ __('store.delivery_to') }}
                     </h2>
 
@@ -77,8 +76,8 @@
 
                 <!-- Payment -->
                 <section class="ui-panel p-6">
-                    <h2 class="flex items-center gap-2 text-base font-bold text-slate-900">
-                        <span class="flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">3</span>
+                    <h2 class="flex items-center gap-3 text-lg font-semibold text-slate-900">
+                        <span class="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 text-sm font-medium text-slate-600 tabular-nums">3</span>
                         {{ __('store.payment_method') }}
                     </h2>
 
@@ -95,11 +94,11 @@
                             @php $option = $options[$paymentMethod->value] ?? null; @endphp
                             @continue(! $option)
 
-                            <label class="flex cursor-pointer items-center gap-4 rounded-xl border-2 p-4 transition {{ $paymentMethod->value === old('payment_method', 'cash_on_delivery') ? 'border-brand-600 bg-brand-50/50' : 'border-slate-200 hover:border-slate-300' }}"
+                            <label class="flex cursor-pointer items-center gap-4 rounded-lg border-2 p-4 transition-colors {{ $paymentMethod->value === old('payment_method', 'cash_on_delivery') ? 'border-brand-600 bg-brand-50/50' : 'border-slate-200 hover:border-slate-300' }}"
                                 :class="method === '{{ $paymentMethod->value }}' ? 'border-brand-600 bg-brand-50/50' : 'border-slate-200'">
                                 <input type="radio" name="payment_method" value="{{ $paymentMethod->value }}" x-model="method"
                                     class="h-4 w-4 border-slate-300 text-brand-600 focus:ring-brand-500">
-                                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-brand-700">
+                                <span class="flex h-10 w-10 items-center justify-center rounded-md bg-slate-100 text-brand-700" aria-hidden="true">
                                     @if ($option['icon'] === 'cash')
                                         <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75A2.25 2.25 0 014.5 4.5h15a2.25 2.25 0 012.25 2.25v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75z"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 8.25h.008v.008H6V8.25zm12 7.5h.008v.008H18v-.008zM15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                     @elseif ($option['icon'] === 'wallet')
@@ -109,14 +108,14 @@
                                     @endif
                                 </span>
                                 <span class="flex-1">
-                                    <span class="block text-sm font-bold text-slate-900">{{ $option['label'] }}</span>
-                                    <span class="block text-xs text-slate-400">{{ $option['hint'] }}</span>
+                                    <span class="block text-sm font-semibold text-slate-900">{{ $option['label'] }}</span>
+                                    <span class="block text-xs text-slate-500">{{ $option['hint'] }}</span>
                                 </span>
                             </label>
                         @endforeach
 
                         @if ($paymentMethods->count() === 1)
-                            <p class="rounded-xl bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900 ring-1 ring-inset ring-amber-200">
+                            <p class="rounded-md bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900 ring-1 ring-inset ring-amber-200">
                                 {{ __('payments.online_payment_setup_required') }}
                             </p>
                         @endif
@@ -127,21 +126,23 @@
 
             <!-- Summary -->
             <aside class="ui-panel h-fit p-6 lg:sticky lg:top-28">
-                <h2 class="text-base font-bold text-slate-900">{{ __('store.cart') }} ({{ $items->count() }})</h2>
+                <h2 class="text-lg font-semibold text-slate-900">{{ __('store.order_summary') }} <span class="text-sm font-normal text-slate-500 tabular-nums">({{ $items->sum('quantity') }})</span></h2>
 
                 <ul class="mt-4 max-h-72 space-y-3 overflow-y-auto pe-1">
                     @foreach ($items as $item)
-                        <li class="flex items-center gap-3">
-                            <span class="block h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+                        <li class="flex items-start gap-3">
+                            <span class="block h-12 w-12 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-white p-1">
                                 @if ($item->imageUrl)
-                                    <x-store.image :src="$item->imageUrl" :alt="$item->name" width="96" height="96" sizes="64px" class="h-full w-full object-cover" />
+                                    <x-store.image :src="$item->imageUrl" :alt="$item->name" width="96" height="96" sizes="48px" class="h-full w-full object-contain" />
                                 @endif
                             </span>
                             <div class="min-w-0 flex-1">
-                                <p class="line-clamp-1 text-xs font-semibold text-slate-800">{{ $item->name }}</p>
-                                <p class="text-[11px] text-slate-400">{{ $item->quantity }} × {{ money($item->unitPrice) }}</p>
+                                <p class="line-clamp-2 text-xs font-medium text-slate-800">{{ $item->name }}</p>
+                                <p class="mt-0.5 flex items-baseline justify-between gap-2 tabular-nums">
+                                    <span class="text-xs text-slate-500">{{ $item->quantity }} × {{ money($item->unitPrice) }}</span>
+                                    <span class="whitespace-nowrap text-sm font-medium text-slate-900">{{ money($item->lineTotal()) }}</span>
+                                </p>
                             </div>
-                            <span class="text-sm font-semibold text-slate-900">{{ money($item->lineTotal()) }}</span>
                         </li>
                     @endforeach
                 </ul>
@@ -149,28 +150,27 @@
                 <dl class="mt-5 space-y-3 border-t border-slate-100 pt-5 text-sm">
                     <div class="flex items-center justify-between">
                         <dt class="text-slate-500">{{ __('store.subtotal') }}</dt>
-                        <dd class="font-semibold text-slate-900">{{ money($subtotal) }}</dd>
+                        <dd class="font-medium text-slate-900 tabular-nums">{{ money($subtotal) }}</dd>
                     </div>
                     <div class="flex items-center justify-between">
                         <dt class="text-slate-500">{{ __('store.shipping') }}</dt>
-                        <dd class="font-semibold text-slate-900">
+                        <dd class="{{ $shippingFee > 0 ? 'text-slate-900' : 'text-emerald-700' }} font-medium tabular-nums">
                             {{ $shippingFee > 0 ? money($shippingFee) : __('store.free') }}
                         </dd>
                     </div>
                     <div class="flex items-center justify-between border-t border-slate-100 pt-3">
-                        <dt class="text-base font-bold text-slate-900">{{ __('store.total') }}</dt>
-                        <dd class="text-xl font-extrabold text-brand-800">{{ money($total) }}</dd>
+                        <dt class="text-base font-semibold text-slate-900">{{ __('store.total') }}</dt>
+                        <dd class="text-xl font-semibold text-brand-800 tabular-nums">{{ money($total) }}</dd>
                     </div>
                 </dl>
 
-                <button type="submit" class="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-brand-900/20 transition hover:bg-brand-800">
+                <button type="submit" class="mt-6 flex min-h-12 w-full items-center justify-center rounded-lg bg-brand-700 px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-800">
                     {{ __('store.place_order') }}
-                    <svg class="h-4 w-4 rtl:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
                 </button>
 
-                <p class="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] text-slate-400">
-                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
-                    Secure checkout — {{ setting('company_name') }}
+                <p class="mt-3 flex items-start justify-center gap-1.5 text-center text-xs text-slate-500">
+                    <svg class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
+                    {{ __('store.secure_checkout') }}
                 </p>
             </aside>
         </form>

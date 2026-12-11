@@ -66,6 +66,8 @@ return [
     'quote_intro' => 'أخبرنا عن مساحتك واحتياجاتك. يساعدك مهندسونا في أنظمة الأمن والشبكات والتحكم في الدخول والصوت والشاشات التفاعلية، من التصميم والتوريد إلى التركيب والدعم.',
     'contact_intro' => 'زر مكتبنا في الإسكندرية أو تواصل مع فريقنا للاستفسار عن المنتجات والتركيب والصيانة ومشروعك القادم.',
     'address' => '13 شارع الطيار محمود شكري، خلف محطة سيدي جابر، برج الياسمين، بجوار مطعم مصطفى جاد، سموحة، الإسكندرية.',
+    /** The Maps link always searches in English (see lang/en/company.php); kept here so both catalogues share keys. */
+    'maps_query' => 'Masr Security, Sidi Gaber, Alexandria',
     'social_title' => 'تابع مصر سيكيوريتي',
     'company_links' => 'عن مصر سيكيوريتي',
     'pages' => [

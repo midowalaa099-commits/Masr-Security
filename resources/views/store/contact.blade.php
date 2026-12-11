@@ -47,15 +47,16 @@
                 @endif
 
                 @if ($companyContact['address'])
-                    <div class="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <a href="{{ $companyContact['maps'] }}" target="_blank" rel="noopener" title="{{ __('store.open_in_maps') }}" class="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand-300">
                         <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
                             <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" /></svg>
                         </span>
                         <span>
                             <span class="block ui-eyebrow text-slate-400">{{ __('store.contact_address') }}</span>
                             <span class="mt-0.5 block font-bold text-slate-900">{{ $companyContact['address'] }}</span>
+                            <span class="mt-1 block text-sm font-semibold text-brand-700">{{ __('store.open_in_maps') }}</span>
                         </span>
-                    </div>
+                    </a>
                 @endif
 
                 @if (setting('google_maps'))

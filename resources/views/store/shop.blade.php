@@ -1,9 +1,9 @@
 <x-store.layout>
     <section class="bg-navy-950 text-white">
-        <div class="mx-auto max-w-[94rem] px-4 py-6 sm:px-6 sm:py-12 lg:px-8">
-            <p class="ui-eyebrow mb-2 text-brand-300">{{ __('store.shop_eyebrow') }}</p>
-            <h1 class="text-2xl font-black sm:text-4xl">{{ __('store.shop') }}</h1>
-            <p class="mt-3 hidden max-w-2xl text-slate-300 sm:block">{{ __('store.shop_intro') }}</p>
+        <div class="mx-auto max-w-[94rem] px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+            <h1 class="text-3xl font-semibold sm:text-4xl">{{ __('store.shop') }}</h1>
+            <p class="mt-3 hidden max-w-[60ch] text-slate-300 sm:block">{{ __('store.shop_intro') }}</p>
+            <p class="mt-2 text-sm text-slate-400 sm:mt-3">{{ __('store.free_shipping') }}</p>
         </div>
     </section>
     <div x-data="shopCatalog" @click="navigate($event)" @submit="submit($event)" @change="change($event)" @input.debounce.350ms="change($event)" @keydown.escape.window="filterOpen = false" class="mx-auto grid max-w-[94rem] gap-4 px-4 py-5 sm:px-6 lg:px-8">

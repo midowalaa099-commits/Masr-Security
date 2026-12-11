@@ -111,6 +111,56 @@ class StorefrontTest extends TestCase
             ->assertDontSee(__('store.out_of_stock'));
     }
 
+    public function test_product_specs_translate_imported_labels_and_skip_the_repeated_model_number(): void
+    {
+        $product = Product::factory()->create(['model_number' => 'DS-2CD1043G2-I']);
+        $product->specs()->createMany([
+            ['spec_key' => 'Warehouse model', 'spec_value_en' => 'ds-2cd1043g2-i', 'spec_value_ar' => 'ds-2cd1043g2-i', 'sort_order' => 0],
+            ['spec_key' => 'Protection rating', 'spec_value_en' => 'IP67', 'spec_value_ar' => 'IP67', 'sort_order' => 1],
+            ['spec_key' => 'Unmapped label', 'spec_value_en' => 'Yes', 'spec_value_ar' => 'نعم', 'sort_order' => 2],
+        ]);
+
+        $this->withSession(['locale' => 'ar'])
+            ->get(route('products.show', $product))
+            ->assertOk()
+            ->assertSee('درجة الحماية')
+            ->assertDontSee('Protection rating')
+            ->assertSee('Unmapped label')
+            ->assertDontSee('ds-2cd1043g2-i');
+    }
+
+    public function test_shop_pagination_is_translated_and_the_footer_links_the_address_to_google_maps(): void
+    {
+        Product::factory()->count(13)->create();
+
+        $this->withSession(['locale' => 'ar'])
+            ->get(route('shop'))
+            ->assertOk()
+            ->assertSee('عرض 1–12 من 13')
+            ->assertDontSee('Showing 1 to 12')
+            ->assertSee('https://www.google.com/maps/search/?api=1&amp;query=Masr+Security%2C+Sidi+Gaber%2C+Alexandria', false);
+
+        $this->get(route('contact'))
+            ->assertOk()
+            ->assertSee('href="https://www.google.com/maps/search/?api=1&amp;query=Masr+Security%2C+Sidi+Gaber%2C+Alexandria"', false);
+    }
+
+    public function test_product_with_several_photos_shows_thumbnails_and_a_zoomable_viewer(): void
+    {
+        $product = Product::factory()->create();
+        foreach (['front.jpg', 'side.jpg', 'back.jpg'] as $order => $path) {
+            $product->images()->create(['path' => $path, 'sort_order' => $order]);
+        }
+
+        $this->get(route('products.show', $product))
+            ->assertOk()
+            ->assertSee('aria-label="Open photo"', false)
+            ->assertSee('aria-label="Show photo 3"', false)
+            ->assertSee('<dialog x-ref="viewer"', false)
+            ->assertSee('Zoom in')
+            ->assertSee('Photo :current of :total');
+    }
+
     public function test_package_listing_and_detail_pages_render(): void
     {
         $componentA = Product::factory()->component()->create(['price' => 500, 'stock_quantity' => 10]);

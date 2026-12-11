@@ -6,7 +6,7 @@ use App\Services\SettingsService;
 
 class CompanyProfile
 {
-    /** @return array{phone: string, email: string, address: string, facebook: string, instagram: string, tiktok: string} */
+    /** @return array{phone: string, email: string, address: string, facebook: string, instagram: string, tiktok: string, maps: string} */
     public static function contacts(SettingsService $settings): array
     {
         $defaults = [
@@ -22,6 +22,9 @@ class CompanyProfile
             $configured = trim((string) $settings->get($key));
             $defaults[$key] = $configured !== '' ? $configured : $default;
         }
+
+        // Opens the company's Google Maps listing; searching the street address lands on the wrong building.
+        $defaults['maps'] = 'https://www.google.com/maps/search/?api=1&query='.urlencode(__('company.maps_query', [], 'en'));
 
         return $defaults;
     }
