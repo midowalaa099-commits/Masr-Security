@@ -6,7 +6,10 @@
                 <h1 class="text-3xl font-semibold text-white sm:text-4xl">{{ __('store.featured_packages') }}</h1>
                 <p class="mt-3 max-w-[60ch] text-sm leading-relaxed text-slate-300 sm:text-base">{{ __('store.packages_desc') }}</p>
             </div>
-            <a href="{{ route('shop') }}" class="hidden shrink-0 rounded-lg border border-white/25 px-4 py-3 text-sm font-semibold text-white transition-colors hover:border-white/60 sm:inline-flex">{{ __('store.shop_now') }}</a>
+            <div class="hidden shrink-0 gap-3 sm:flex">
+                <a href="{{ route('system-builder') }}" class="inline-flex rounded-lg bg-brand-500 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-400">{{ __('store.system_builder') }}</a>
+                <a href="{{ route('shop') }}" class="inline-flex rounded-lg border border-white/25 px-4 py-3 text-sm font-semibold text-white transition-colors hover:border-white/60">{{ __('store.shop_now') }}</a>
+            </div>
         </div>
     </section>
 

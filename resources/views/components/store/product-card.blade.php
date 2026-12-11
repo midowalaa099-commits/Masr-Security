@@ -27,6 +27,14 @@
         @if ($product->firstImageIsIllustrative())
             <p class="mt-1 text-xs text-slate-500">{{ __('store.illustrative_photo') }}</p>
         @endif
+        {{-- Buyers compare hardware by its headline specs, so the first few show as chips. --}}
+        @if ($product->relationLoaded('headlineSpecs') && $product->headlineSpecs->isNotEmpty())
+            <ul class="mt-2 flex flex-wrap gap-1.5">
+                @foreach ($product->headlineSpecs->take(3) as $spec)
+                    <li class="max-w-full truncate rounded-md bg-brand-50 px-2 py-0.5 text-[0.6875rem] font-medium text-brand-800 ring-1 ring-brand-100" title="{{ __($spec->spec_key) }}">{{ $spec->value() }}</li>
+                @endforeach
+            </ul>
+        @endif
 
         <div class="mt-auto pt-4"><div class="flex items-end justify-between gap-3 border-t border-slate-100 pt-3">
             <div class="flex min-w-0 flex-col">
