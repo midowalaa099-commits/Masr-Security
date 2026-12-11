@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Product;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -11,7 +12,7 @@ use stdClass;
 
 class BulkPricingService
 {
-    public function __construct(private BulkPriceCalculator $calculator, private AuditLogger $audit) {}
+    public function __construct(private BulkPriceCalculator $calculator, private AuditLogger $audit, private ProductSpreadsheet $spreadsheet) {}
 
     /** @param array<string, mixed> $options */
     public function preview(array $options, int $userId): int
@@ -27,19 +28,22 @@ class BulkPricingService
                 'brand' => $query->whereRaw('LOWER(TRIM(brand)) = ?', [mb_strtolower(trim($options['brand']))]),
                 'category' => $query->where('category_id', $options['category_id']),
                 'selected' => $query->whereIn('id', $options['product_ids']),
+                'spreadsheet' => $query->whereIn('id', array_keys($options['prices'])),
                 default => $query,
             };
             $rows = [];
             foreach ($query->lazyById(200) as $product) {
                 $before = $this->snapshot($product);
                 $after = ['price' => $product->price, 'sale_price' => $product->sale_price];
-                if (in_array($options['target'], ['regular', 'both'], true)) {
+                if ($options['scope'] === 'spreadsheet') {
+                    $after = array_replace($after, $options['prices'][$product->id]);
+                } elseif (in_array($options['target'], ['regular', 'both'], true)) {
                     $after['price'] = $this->calculator->calculate($product->price, $options);
                 }
-                if (in_array($options['target'], ['sale', 'both'], true) && $product->sale_price !== null) {
+                if (in_array($options['target'] ?? null, ['sale', 'both'], true) && $product->sale_price !== null) {
                     $after['sale_price'] = $this->calculator->calculate($product->sale_price, $options);
                 }
-                $reason = $options['target'] === 'sale' && $product->sale_price === null
+                $reason = ($options['target'] ?? null) === 'sale' && $product->sale_price === null
                     ? 'no_sale_price' : $this->calculator->invalidReason($after);
                 if ($reason === null && $after['price'] === $before['price'] && $after['sale_price'] === $before['sale_price']) {
                     $reason = 'unchanged';
@@ -57,7 +61,7 @@ class BulkPricingService
             if ($rows !== []) {
                 DB::table('bulk_price_change_items')->insert($rows);
             }
-            $this->audit->log('bulk_pricing_previewed', newValues: $options, entityType: 'bulk_price_change', entityId: $batchId);
+            $this->audit->log('bulk_pricing_previewed', newValues: Arr::except($options, ['prices', 'new_products']), entityType: 'bulk_price_change', entityId: $batchId);
 
             return $batchId;
         });
@@ -84,6 +88,8 @@ class BulkPricingService
                 ]);
                 $this->audit->log('bulk_pricing_applied', $product, $before, $after + ['batch_id' => $batchId]);
             }
+            $options = json_decode($batch->options, true, flags: JSON_THROW_ON_ERROR);
+            $this->spreadsheet->createProducts($options['new_products'] ?? [], $batchId);
             DB::table('bulk_price_changes')->where('id', $batchId)->update([
                 'status' => 'applied', 'applied_at' => now(), 'updated_at' => now(),
             ]);

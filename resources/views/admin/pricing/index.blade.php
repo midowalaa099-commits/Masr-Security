@@ -236,6 +236,23 @@
             </aside>
         </form>
 
+        <section class="rounded-3xl border border-slate-200 bg-white px-5 py-6 shadow-sm shadow-slate-900/[0.03] sm:px-8">
+            <h2 class="text-base font-extrabold text-slate-900">{{ __('pricing.sheet_title') }}</h2>
+            <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-500">{{ __('pricing.sheet_help') }}</p>
+            <div class="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end">
+                <a href="{{ route('admin.pricing.spreadsheet.export') }}" class="w-fit rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">{{ __('pricing.sheet_download') }}</a>
+                <form method="POST" action="{{ route('admin.pricing.spreadsheet.import') }}" enctype="multipart/form-data" class="flex flex-col gap-2 sm:flex-row sm:items-end">
+                    @csrf
+                    <label class="grid gap-1 text-sm font-bold text-slate-700">
+                        {{ __('pricing.sheet_file') }}
+                        <input type="file" name="file" accept=".xlsx" required class="text-sm font-normal">
+                    </label>
+                    <button class="w-fit rounded-lg bg-brand-700 px-5 py-2 text-sm font-bold text-white">{{ __('pricing.sheet_upload') }}</button>
+                </form>
+            </div>
+            @error('file')<p class="mt-3 text-sm text-rose-700">{{ $message }}</p>@enderror
+        </section>
+
         <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.03]">
             <div class="flex flex-col gap-3 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
                 <div class="flex items-center gap-3">
