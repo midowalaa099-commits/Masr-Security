@@ -21,9 +21,9 @@
                 <div class="ui-panel overflow-hidden">
                     <ul class="divide-y divide-slate-100">
                         @foreach ($items as $item)
-                            <li class="flex gap-4 p-4 sm:p-5">
+                            <li class="flex gap-3 p-4 sm:gap-4 sm:p-5">
                                 <a href="{{ $item->type === 'package' ? route('packages.show', $item->model) : route('products.show', $item->model) }}"
-                                    class="block h-24 w-24 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-white p-1.5">
+                                    class="block h-16 w-16 shrink-0 overflow-hidden rounded-md sm:h-24 sm:w-24 border border-slate-200 bg-white p-1.5">
                                     @if ($item->imageUrl)
                                         <x-store.image :src="$item->imageUrl" :alt="$item->name" width="96" height="96" sizes="96px" class="h-full w-full object-contain" />
                                     @else
@@ -47,7 +47,7 @@
                                                 <p class="mt-0.5 text-xs font-medium text-emerald-700">{{ __('store.savings_per_unit', ['amount' => money($item->savingsPerUnit())]) }}</p>
                                             @endif
                                         </div>
-                                        <div class="text-end">
+                                        <div class="shrink-0 whitespace-nowrap text-end">
                                             <p class="text-base font-semibold text-slate-900 tabular-nums">{{ $item->model->requiresQuote() ? __('store.quote_price') : money($item->lineTotal()) }}</p>
                                             <p class="text-xs text-slate-500 tabular-nums">{{ $item->model->requiresQuote() ? __('store.quote_required') : __('store.price_each', ['price' => money($item->unitPrice)]) }}</p>
                                         </div>
